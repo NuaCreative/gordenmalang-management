@@ -1,4 +1,3 @@
-
 (() => {
     'use strict';
 
@@ -71,12 +70,16 @@
                     </section>
 
                     <!-- DAFTAR PELANGGAN -->
-                    <section class="gm-dashboard-panel" id="customerListPanel">
+                    <section class="gm-dashboard-panel gm-cust" id="customerListPanel">
                         <div class="gm-customer-toolbar">
-                            <input type="search" id="customerSearch"
-                                placeholder="Cari nama, kode, atau nomor telepon...">
+                            <label class="gm-cust-search">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                                <input type="search" id="customerSearch"
+                                    placeholder="Cari nama, kode, atau nomor telepon..."
+                                    aria-label="Cari pelanggan">
+                            </label>
 
-                            <span id="customerCount">Memuat data...</span>
+                            <span id="customerCount" class="gm-cust-count">Memuat data...</span>
                         </div>
 
                         <p id="customerMessage"
@@ -84,24 +87,27 @@
                             role="status" aria-live="polite"></p>
 
                         <div class="gm-customer-table-wrap">
-                            <table class="gm-dashboard-table">
+                            <table class="gm-dashboard-table gm-cust-table">
                                 <thead>
                                     <tr>
-                                        <th>Kode</th>
-                                        <th>Nama Pelanggan</th>
+                                        <th>Pelanggan</th>
                                         <th>Nomor Kontak</th>
                                         <th>Alamat</th>
-                                        <th>Catatan</th>
-                                        <th>Aksi</th>
+                                        <th class="gm-cust-th-actions">Aksi</th>
                                     </tr>
                                 </thead>
 
                                 <tbody id="customerRows">
                                     <tr>
-                                        <td colspan="6">Memuat data pelanggan...</td>
+                                        <td colspan="4">Memuat data pelanggan...</td>
                                     </tr>
                                 </tbody>
                             </table>
+                        </div>
+
+                        <div class="gm-cust-pager" id="customerPager" hidden>
+                            <span id="customerPagerInfo"></span>
+                            <div class="gm-cust-pager-buttons" id="customerPagerButtons"></div>
                         </div>
                     </section>
 
@@ -304,6 +310,61 @@
             let detailLoading = false;
             let detailRequestId = 0;
 
+            // ===== REDESAIN: pembantu tampilan daftar =====
+            const PAGE_SIZE = 10;
+            let currentPage = 1;
+
+            const SVG_OPEN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+            const ICON_EDIT = SVG_OPEN + '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+            const ICON_DELETE = SVG_OPEN + '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+            const ICON_WA = SVG_OPEN + '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>';
+            const ICON_PIN = SVG_OPEN + '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+
+            const initials = name => {
+                const words = String(name || '')
+                    .replace(/[()]/g, '')
+                    .split(/\s+/)
+                    .filter(word => word && !/^(kak|bapak|ibu|bu|pak)$/i.test(word));
+
+                if (!words.length) return '?';
+
+                return (words[0][0] + (words[1] ? words[1][0] : '')).toUpperCase();
+            };
+
+            const avatarTone = name => {
+                let hash = 0;
+
+                for (const char of String(name || '')) {
+                    hash = (hash * 31 + char.charCodeAt(0)) % 997;
+                }
+
+                return hash % 4;
+            };
+
+            const waLink = number => {
+                let digits = String(number || '').replace(/\D/g, '');
+
+                if (digits.length < 9) return null;
+                if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+
+                return 'https://wa.me/' + digits;
+            };
+
+            // Urutkan nama A-Z (abaikan huruf besar/kecil, aturan bahasa Indonesia)
+            const compareByName = (a, b) =>
+                String(a.full_name || '').trim().localeCompare(
+                    String(b.full_name || '').trim(),
+                    'id',
+                    { sensitivity: 'base', numeric: true }
+                );
+
+            const makeSub = text => {
+                const small = document.createElement('small');
+                small.className = 'gm-cust-sub';
+                small.textContent = text;
+                return small;
+            };
+
             const showMessage = text => {
                 message.textContent = text || '';
             };
@@ -484,11 +545,79 @@
                 });
             }
 
+            // PAGINASI DAFTAR PELANGGAN
+            function renderPager(total, totalPages) {
+                const pager = $('customerPager');
+                const buttons = $('customerPagerButtons');
+
+                if (!pager || !buttons) return;
+
+                if (!total) {
+                    pager.hidden = true;
+                    return;
+                }
+
+                const from = (currentPage - 1) * PAGE_SIZE + 1;
+                const to = Math.min(currentPage * PAGE_SIZE, total);
+
+                $('customerPagerInfo').textContent =
+                    `Menampilkan ${from}–${to} dari ${total} pelanggan`;
+
+                buttons.replaceChildren();
+                pager.hidden = false;
+
+                if (totalPages <= 1) return;
+
+                const makeButton = (label, page, options = {}) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = label;
+
+                    if (options.ariaLabel) {
+                        button.setAttribute('aria-label', options.ariaLabel);
+                    }
+
+                    if (options.active) button.classList.add('is-active');
+
+                    button.disabled = Boolean(options.disabled);
+
+                    button.addEventListener('click', () => {
+                        currentPage = page;
+                        renderRows();
+                    });
+
+                    return button;
+                };
+
+                buttons.appendChild(makeButton('‹', currentPage - 1, {
+                    disabled: currentPage === 1,
+                    ariaLabel: 'Halaman sebelumnya'
+                }));
+
+                if (totalPages <= 7) {
+                    for (let page = 1; page <= totalPages; page++) {
+                        buttons.appendChild(makeButton(String(page), page, {
+                            active: page === currentPage
+                        }));
+                    }
+                } else {
+                    const label = document.createElement('span');
+                    label.className = 'gm-cust-pager-label';
+                    label.textContent = `Hal. ${currentPage} / ${totalPages}`;
+                    buttons.appendChild(label);
+                }
+
+                buttons.appendChild(makeButton('›', currentPage + 1, {
+                    disabled: currentPage === totalPages,
+                    ariaLabel: 'Halaman berikutnya'
+                }));
+            }
+
             // DAFTAR PELANGGAN
             function renderRows() {
                 const keyword = search.value.trim().toLowerCase();
 
-                const filtered = customers.filter(customer => {
+                const filtered = [...customers].sort(compareByName).filter(customer => {
                     const searchable = [
                         customer.customer_code,
                         customer.full_name,
@@ -504,6 +633,16 @@
                     return searchable.includes(keyword);
                 });
 
+                const totalPages = Math.max(
+                    1,
+                    Math.ceil(filtered.length / PAGE_SIZE)
+                );
+
+                if (currentPage > totalPages) currentPage = totalPages;
+
+                const start = (currentPage - 1) * PAGE_SIZE;
+                const visible = filtered.slice(start, start + PAGE_SIZE);
+
                 rows.replaceChildren();
                 count.textContent = `${filtered.length} pelanggan`;
 
@@ -511,24 +650,36 @@
                     const row = document.createElement('tr');
                     const cell = document.createElement('td');
 
-                    cell.colSpan = 6;
+                    cell.colSpan = 4;
                     cell.textContent = customers.length
                         ? 'Pelanggan tidak ditemukan.'
                         : 'Belum ada data pelanggan.';
 
                     row.appendChild(cell);
                     rows.appendChild(row);
+                    renderPager(0, 1);
                     return;
                 }
 
-                filtered.forEach(customer => {
+                visible.forEach(customer => {
                     const row = document.createElement('tr');
 
-                    addCell(row, customer.customer_code);
-
+                    // Kolom 1: avatar, nama, kode
                     const nameCell = document.createElement('td');
-                    const nameButton = document.createElement('button');
+                    const who = document.createElement('div');
+                    who.className = 'gm-cust-who';
 
+                    const avatar = document.createElement('span');
+                    avatar.className =
+                        'gm-cust-avatar gm-cust-tone-' +
+                        avatarTone(customer.full_name);
+                    avatar.textContent = initials(customer.full_name);
+                    avatar.setAttribute('aria-hidden', 'true');
+
+                    const info = document.createElement('div');
+                    info.className = 'gm-cust-info';
+
+                    const nameButton = document.createElement('button');
                     nameButton.type = 'button';
                     nameButton.className = 'gm-customer-name-link';
                     nameButton.textContent = customer.full_name || '—';
@@ -537,20 +688,85 @@
                         openCustomerDetail(customer.id);
                     });
 
-                    nameCell.appendChild(nameButton);
+                    info.appendChild(nameButton);
+
+                    if (customer.customer_code) {
+                        info.appendChild(
+                            makeSub('Kode: ' + customer.customer_code)
+                        );
+                    }
+
+                    who.append(avatar, info);
+                    nameCell.appendChild(who);
                     row.appendChild(nameCell);
 
-                    addCell(row, customer.whatsapp || customer.phone);
-                    addCell(row, customer.address);
-                    addCell(row, customer.notes);
+                    // Kolom 2: kontak + tombol WhatsApp
+                    const contactCell = document.createElement('td');
+                    const contactWrap = document.createElement('div');
+                    contactWrap.className = 'gm-cust-contact';
 
+                    const contact = customer.whatsapp || customer.phone;
+                    const contactText = document.createElement('span');
+                    contactText.textContent = contact || '—';
+                    contactWrap.appendChild(contactText);
+
+                    const link = waLink(contact);
+
+                    if (link) {
+                        const wa = document.createElement('a');
+                        wa.className = 'gm-cust-wa';
+                        wa.href = link;
+                        wa.target = '_blank';
+                        wa.rel = 'noopener noreferrer';
+                        wa.title = 'Chat WhatsApp';
+                        wa.setAttribute(
+                            'aria-label',
+                            'Chat WhatsApp ' + (customer.full_name || '')
+                        );
+                        wa.innerHTML = ICON_WA;
+                        contactWrap.appendChild(wa);
+                    }
+
+                    contactCell.appendChild(contactWrap);
+                    row.appendChild(contactCell);
+
+                    // Kolom 3: alamat + catatan
+                    const addressCell = document.createElement('td');
+                    const addressWrap = document.createElement('div');
+                    addressWrap.className = 'gm-cust-address';
+
+                    const pin = document.createElement('span');
+                    pin.innerHTML = ICON_PIN;
+                    pin.style.display = 'inline-flex';
+
+                    const addressText = document.createElement('div');
+                    addressText.className = 'gm-cust-address-text';
+                    addressText.textContent = customer.address || '—';
+
+                    if (customer.notes) {
+                        addressText.appendChild(
+                            makeSub('Catatan: ' + customer.notes)
+                        );
+                    }
+
+                    addressWrap.append(pin, addressText);
+                    addressCell.appendChild(addressWrap);
+                    row.appendChild(addressCell);
+
+                    // Kolom 4: aksi (tombol ikon)
                     const actionCell = document.createElement('td');
-                    actionCell.className = 'gm-customer-actions';
+                    const actions = document.createElement('div');
+                    actions.className = 'gm-cust-actions';
 
                     const editButton = document.createElement('button');
                     editButton.type = 'button';
-                    editButton.className = 'btn light';
-                    editButton.textContent = 'Edit';
+                    editButton.className = 'gm-cust-icon-btn';
+                    editButton.title = 'Edit';
+                    editButton.setAttribute(
+                        'aria-label',
+                        'Edit ' + (customer.full_name || '')
+                    );
+                    editButton.innerHTML = ICON_EDIT;
 
                     editButton.addEventListener('click', () => {
                         openEditForm(customer);
@@ -558,17 +774,26 @@
 
                     const deleteButton = document.createElement('button');
                     deleteButton.type = 'button';
-                    deleteButton.className = 'btn gm-customer-delete';
-                    deleteButton.textContent = 'Hapus';
+                    deleteButton.className = 'gm-cust-icon-btn gm-cust-danger';
+                    deleteButton.title = 'Hapus';
+                    deleteButton.setAttribute(
+                        'aria-label',
+                        'Hapus ' + (customer.full_name || '')
+                    );
+                    deleteButton.innerHTML = ICON_DELETE;
 
                     deleteButton.addEventListener('click', () => {
                         deleteCustomer(customer);
                     });
 
-                    actionCell.append(editButton, deleteButton);
+                    actions.append(editButton, deleteButton);
+                    actionCell.appendChild(actions);
                     row.appendChild(actionCell);
+
                     rows.appendChild(row);
                 });
+
+                renderPager(filtered.length, totalPages);
             }
 
             // MEMUAT PELANGGAN
@@ -1445,8 +1670,11 @@
                 showMessage('');
             });
 
-            // PENCARIAN
-            search.addEventListener('input', renderRows);
+            // PENCARIAN (kembali ke halaman 1 setiap kata kunci berubah)
+            search.addEventListener('input', () => {
+                currentPage = 1;
+                renderRows();
+            });
 
             // KEMBALI
             $('customerDetailBack').addEventListener('click', () => {

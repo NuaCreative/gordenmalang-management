@@ -1,0 +1,933 @@
+/* =========================================================
+   GORDEN MALANG - LAPORAN
+========================================================= */
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports {
+    --rp-navy: #14243a;
+    --rp-navy-2: #203b5d;
+    --rp-gold: #b08a4b;
+    --rp-gold-dark: #8a6420;
+    --rp-ink: #111a33;
+    --rp-text: #2a3354;
+    --rp-muted: #5b6688;
+    --rp-line: #e3e6ef;
+    --rp-soft: #f4f5f8;
+    --rp-soft-2: #f7f8fb;
+    --rp-green: #16643f;
+    --rp-green-bg: #e4f4ec;
+    --rp-red: #b3261e;
+    --rp-red-bg: #fdecea;
+    --rp-gold-bg: #fbefd5;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-bottom: 32px !important;
+    color: var(--rp-text) !important;
+    font-family: inherit !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports *,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports *::before,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports *::after {
+    box-sizing: border-box !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    min-height: 44px !important;
+    padding: 0 16px !important;
+    border: 1px solid var(--rp-line) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    color: var(--rp-ink) !important;
+    font: 700 13px/1 inherit !important;
+    font-family: inherit !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    transition: background .15s ease, border-color .15s ease !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-btn:hover {
+    background: var(--rp-soft) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-btn.primary {
+    border-color: var(--rp-navy) !important;
+    background: var(--rp-navy) !important;
+    color: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-btn.primary:hover {
+    background: var(--rp-navy-2) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports button:focus-visible,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports input:focus-visible,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports select:focus-visible {
+    outline: 3px solid rgba(176, 138, 75, .4) !important;
+    outline-offset: 2px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-heading {
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 16px !important;
+    margin: 0 0 20px !important;
+    padding: 4px 0 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-eyebrow {
+    display: block !important;
+    margin-bottom: 6px !important;
+    color: var(--rp-gold-dark) !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 1.6px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-heading p {
+    margin: 0 !important;
+    color: var(--rp-muted) !important;
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-heading-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filters {
+    display: flex !important;
+    align-items: flex-end !important;
+    flex-wrap: wrap !important;
+    gap: 14px 24px !important;
+    margin: 0 0 20px !important;
+    padding: 16px 20px !important;
+    border: 1px solid var(--rp-line) !important;
+    border-radius: 20px !important;
+    background: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-filter-controls {
+    display: flex !important;
+    align-items: flex-end !important;
+    flex-wrap: wrap !important;
+    gap: 14px 24px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-seg {
+    display: inline-flex !important;
+    padding: 4px !important;
+    border-radius: 12px !important;
+    background: #eef0f6 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-seg-btn {
+    min-height: 40px !important;
+    padding: 0 16px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: #4a5578 !important;
+    font: 700 13px/1 inherit !important;
+    font-family: inherit !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-seg-btn:hover {
+    color: var(--rp-navy) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-seg-btn.is-selected {
+    background: #fff !important;
+    color: var(--rp-navy) !important;
+    box-shadow: 0 1px 3px rgba(15, 27, 61, .15) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-range {
+    display: flex !important;
+    align-items: flex-end !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-range label,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filter-panel label {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-range label > span,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filter-panel label > span {
+    color: var(--rp-muted) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: .4px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports input[type="date"],
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports input[type="search"],
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports select {
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    border: 1px solid var(--rp-line) !important;
+    border-radius: 12px !important;
+    background: var(--rp-soft) !important;
+    color: var(--rp-ink) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports input:focus,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports select:focus {
+    border-color: var(--rp-gold) !important;
+    background: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-note {
+    display: flex !important;
+    align-items: center !important;
+    margin: 0 0 0 auto !important;
+    color: var(--rp-muted) !important;
+    font-size: 12.5px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-note:empty {
+    display: none !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-note.is-error {
+    color: var(--rp-red) !important;
+    font-weight: 600 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    margin: 0 0 20px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi {
+    min-width: 0 !important;
+    padding: 20px !important;
+    border: 1px solid var(--rp-line) !important;
+    border-radius: 20px !important;
+    background: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-kpi-head {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-kpi-icon {
+    display: inline-flex !important;
+    flex: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+    font-style: normal !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-kpi-head > span {
+    color: #4a5578 !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi > strong {
+    display: block !important;
+    margin: 16px 0 6px !important;
+    font-size: clamp(22px, 2vw, 30px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -.6px !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi > small {
+    display: block !important;
+    color: var(--rp-muted) !important;
+    font-size: 12.5px !important;
+    line-height: 1.45 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-income .rp-kpi-icon {
+    background: var(--rp-green-bg) !important;
+    color: var(--rp-green) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-income > strong {
+    color: var(--rp-green) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-expense .rp-kpi-icon {
+    background: var(--rp-red-bg) !important;
+    color: var(--rp-red) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-expense > strong {
+    color: var(--rp-red) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-receivable .rp-kpi-icon {
+    background: var(--rp-gold-bg) !important;
+    color: #7a4b00 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-receivable > strong {
+    color: #7a4b00 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-net {
+    border-color: var(--rp-navy) !important;
+    background: var(--rp-navy) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-net .rp-kpi-icon {
+    background: #192853 !important;
+    color: #e8c875 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-net .rp-kpi-head > span,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-net > small {
+    color: #c9d1e8 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-net > strong {
+    color: #e8c875 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-secondary-kpis {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 20px !important;
+    margin: 0 0 20px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group {
+    min-width: 0 !important;
+    padding: 20px 22px !important;
+    border: 1px solid var(--rp-line) !important;
+    border-radius: 20px !important;
+    background: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group h4 {
+    margin: 0 0 14px !important;
+    color: var(--rp-ink) !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group-grid article {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    padding: 14px 16px !important;
+    border-radius: 14px !important;
+    background: var(--rp-soft-2) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group-grid article span {
+    color: var(--rp-muted) !important;
+    font-size: 12.5px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group-grid article strong {
+    color: var(--rp-ink) !important;
+    font-size: 20px !important;
+    font-weight: 800 !important;
+    overflow-wrap: anywhere !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-panel {
+    min-width: 0 !important;
+    margin: 0 0 20px !important;
+    padding: 20px 22px !important;
+    border: 1px solid var(--rp-line) !important;
+    border-radius: 20px !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-section-heading {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+    margin: 0 0 16px !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-section-heading h3 {
+    margin: 0 !important;
+    padding: 0 !important;
+    color: var(--rp-ink) !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-section-heading h3::before {
+    content: none !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-section-heading p {
+    margin: 4px 0 0 !important;
+    color: var(--rp-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-unit {
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
+    background: #fbf3de !important;
+    color: #6b4a00 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-chart-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 20px !important;
+    margin: 0 0 20px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-chart-grid .report-panel {
+    margin: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-area {
+    width: 100% !important;
+    min-height: 200px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-scroll {
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart {
+    display: flex !important;
+    align-items: flex-end !important;
+    gap: 12px !important;
+    min-width: 100% !important;
+    min-height: 200px !important;
+    padding: 10px 5px 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-group {
+    flex: 1 0 40px !important;
+    min-width: 40px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-bars {
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    height: 150px !important;
+    border-bottom: 1px solid #e9ebf2 !important;
+    background: repeating-linear-gradient(to top, transparent 0 37px, #eef0f6 37px 38px) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-bar {
+    display: block !important;
+    width: min(18px, 35%) !important;
+    min-height: 2px !important;
+    border-radius: 6px 6px 0 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-bar.is-income {
+    background: linear-gradient(180deg, #54b493, #16643f) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-bar.is-expense {
+    background: linear-gradient(180deg, #e39a82, #b3261e) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-group > small {
+    display: block !important;
+    margin-top: 8px !important;
+    color: var(--rp-muted) !important;
+    font-size: 11px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-legend {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 16px !important;
+    margin: 0 0 10px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-legend span {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    color: #4a5578 !important;
+    font-size: 12.5px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-legend i {
+    display: inline-block !important;
+    width: 10px !important;
+    height: 10px !important;
+    border-radius: 3px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-legend .is-income {
+    background: var(--rp-green) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-chart-legend .is-expense {
+    background: var(--rp-red) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-empty {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 110px !important;
+    margin: 0 !important;
+    padding: 24px 16px !important;
+    border: 1px dashed #d9dde8 !important;
+    border-radius: 16px !important;
+    background: var(--rp-soft-2) !important;
+    color: var(--rp-muted) !important;
+    font-size: 13.5px !important;
+    text-align: center !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-card-tools {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-select {
+    min-width: 160px !important;
+    background: #fff !important;
+    font-weight: 600 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-breakdown-row {
+    margin: 0 0 16px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-breakdown-row:last-child {
+    margin-bottom: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-breakdown-row > div:first-child {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    margin-bottom: 8px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-breakdown-row > div:first-child span {
+    color: var(--rp-text) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-breakdown-row > div:first-child strong {
+    color: var(--rp-ink) !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    text-align: right !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-breakdown-track {
+    height: 8px !important;
+    overflow: hidden !important;
+    border-radius: 999px !important;
+    background: #eef0f6 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-breakdown-track i {
+    display: block !important;
+    height: 100% !important;
+    border-radius: inherit !important;
+    background: linear-gradient(90deg, #b08a4b, #d6bd8e) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-toolbar {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    margin: 0 0 12px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-search {
+    display: flex !important;
+    flex: 1 1 240px !important;
+    align-items: center !important;
+    gap: 8px !important;
+    max-width: 400px !important;
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    border: 1px solid var(--rp-line) !important;
+    border-radius: 12px !important;
+    background: var(--rp-soft) !important;
+    color: var(--rp-muted) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-search:focus-within {
+    border-color: var(--rp-gold) !important;
+    background: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-search input {
+    flex: 1 !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    color: var(--rp-ink) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filter-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-height: 44px !important;
+    padding: 0 14px !important;
+    border: 1px solid var(--rp-line) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    color: var(--rp-text) !important;
+    font: 700 13px/1 inherit !important;
+    font-family: inherit !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filter-btn:hover,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filter-btn.is-open {
+    background: var(--rp-soft) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filter-btn.has-filter {
+    border-color: var(--rp-gold) !important;
+    background: #fbf6ea !important;
+    color: #6b4a00 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 20px !important;
+    height: 20px !important;
+    padding: 0 6px !important;
+    border-radius: 999px !important;
+    background: var(--rp-navy) !important;
+    color: #fff !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filter-panel {
+    display: flex !important;
+    align-items: flex-end !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+    margin: 0 0 14px !important;
+    padding: 14px !important;
+    border-radius: 14px !important;
+    background: var(--rp-soft-2) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filter-panel select {
+    min-width: 170px !important;
+    background: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-reset {
+    min-height: 44px !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    color: var(--rp-gold-dark) !important;
+    font: 700 13px/1 inherit !important;
+    font-family: inherit !important;
+    cursor: pointer !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-reset:hover {
+    background: #fbf3de !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-table-wrap {
+    width: 100% !important;
+    overflow-x: auto !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-table {
+    width: 100% !important;
+    min-width: 760px !important;
+    border-collapse: collapse !important;
+    background: #fff !important;
+    font-size: 13px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-table thead th {
+    padding: 10px 12px !important;
+    border-bottom: 1px solid var(--rp-line) !important;
+    background: transparent !important;
+    color: var(--rp-muted) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 1.1px !important;
+    text-align: left !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-table tbody td {
+    padding: 14px 12px !important;
+    border-bottom: 1px solid #eef0f5 !important;
+    color: var(--rp-text) !important;
+    line-height: 1.5 !important;
+    vertical-align: middle !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-table tbody tr:hover td {
+    background: #f8f9fc !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-table tbody tr:last-child td {
+    border-bottom: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-table .numeric {
+    text-align: right !important;
+    white-space: nowrap !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-table tbody .numeric {
+    color: var(--rp-ink) !important;
+    font-weight: 800 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-table .numeric.is-positive {
+    color: var(--rp-green) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-table .numeric.is-negative {
+    color: var(--rp-red) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kind-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 5px 10px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kind-badge.is-income {
+    background: var(--rp-green-bg) !important;
+    color: var(--rp-green) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kind-badge.is-pending {
+    background: var(--rp-gold-bg) !important;
+    color: #7a4b00 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-empty-cell {
+    padding: 32px 16px !important;
+    color: var(--rp-muted) !important;
+    font-size: 13.5px !important;
+    text-align: center !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-kpi-grid,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-secondary-kpis {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-panel {
+    box-shadow: none !important;
+    overflow: visible !important;
+    border-style: solid !important;
+    border-width: 1px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi {
+    border-color: var(--rp-line) !important;
+    border-radius: 20px !important;
+    background: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi.is-net {
+    border-color: var(--rp-navy) !important;
+    background: var(--rp-navy) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi::before,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi::after,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group-grid article::before,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group-grid article::after {
+    content: none !important;
+    display: none !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group-grid article {
+    margin: 0 !important;
+    padding: 14px 16px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: var(--rp-soft-2) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-section-heading {
+    padding: 0 !important;
+    border: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-section-heading h3,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group h4 {
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    font-size: 17px !important;
+    color: var(--rp-ink) !important;
+}
+
+@media (max-width: 1200px) {
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-secondary-kpis,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-chart-grid {
+    grid-template-columns: 1fr !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-note {
+    margin-left: 0 !important;
+}
+
+}
+
+@media (max-width: 700px) {
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-heading-actions {
+    width: 100% !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filters {
+    padding: 14px !important;
+    border-radius: 16px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-seg {
+    width: 100% !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-seg-btn {
+    flex: 1 !important;
+    padding: 0 8px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-range {
+    width: 100% !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-range label {
+    flex: 1 1 140px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-panel,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-search {
+    max-width: none !important;
+}
+
+}
+
+@media (max-width: 600px) {
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-kpi-grid,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group-grid {
+    grid-template-columns: 1fr !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi > strong {
+    font-size: 26px !important;
+}
+
+}
+
+@media print {
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-heading-actions,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filters,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-toolbar,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-filter-panel,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-card-tools {
+    display: none !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-panel,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-kpi,
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .rp-group {
+    break-inside: avoid !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .finance-table-wrap {
+    overflow: visible !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports .report-table {
+    min-width: 0 !important;
+    font-size: 8px !important;
+}
+
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .gm-reports [hidden][hidden] {
+    display: none !important;
+}

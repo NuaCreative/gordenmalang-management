@@ -612,6 +612,67 @@
         }
     }
 
+
+    function initBottomNavigation() {
+        const moreButton = document.getElementById('gmBottomMore');
+        const panel = document.getElementById('gmBottomMorePanel');
+        const closeButton = document.getElementById('gmBottomMoreClose');
+        const mobileViewport = window.matchMedia('(max-width: 700px)');
+
+        if (!moreButton || !panel || !closeButton) return;
+
+        const setPanelOpen = open => {
+            const expanded = mobileViewport.matches && open;
+
+            panel.hidden = !expanded;
+            moreButton.setAttribute('aria-expanded', String(expanded));
+            moreButton.classList.toggle('active', expanded);
+        };
+
+        moreButton.addEventListener('click', () => {
+            setPanelOpen(panel.hidden);
+        });
+
+        closeButton.addEventListener('click', () => {
+            setPanelOpen(false);
+        });
+
+        panel.querySelectorAll('.gm-nav-button').forEach(button => {
+            button.addEventListener('click', () => {
+                setPanelOpen(false);
+            });
+        });
+
+        document.addEventListener('click', event => {
+            if (
+                mobileViewport.matches &&
+                !panel.contains(event.target) &&
+                !moreButton.contains(event.target)
+            ) {
+                setPanelOpen(false);
+            }
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                setPanelOpen(false);
+            }
+        });
+
+        const handleViewportChange = () => {
+            if (!mobileViewport.matches) {
+                setPanelOpen(false);
+            }
+        };
+
+        if (typeof mobileViewport.addEventListener === 'function') {
+            mobileViewport.addEventListener('change', handleViewportChange);
+        } else {
+            mobileViewport.addListener(handleViewportChange);
+        }
+    }
+
+
     function init() {
         const elements = getMainElements();
 
@@ -630,6 +691,7 @@
         });
 
         initMobileNavigation();
+        initBottomNavigation();
 
         // Tombol Buat Struk.
         const showFormButton =

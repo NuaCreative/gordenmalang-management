@@ -2,6 +2,7 @@
     'use strict';
 
     const PAGE_SIZE = 1000;
+    const BOOKKEEPING_START_DATE = '2026-12-01';
     const PAID_STATUSES = ['paid', 'lunas', 'dibayar', 'sudah dibayar'];
     const REFUND_TYPES = ['refund', 'refund_payment', 'pengembalian_dana'];
 
@@ -204,6 +205,9 @@
     }
 
     const Finance = {
+        historyPage: 1,
+        historyPageSize: 10,
+
         accounts: [],
         payments: [],
         manualIncomes: [],
@@ -294,7 +298,8 @@
                             <input type="search" id="financeHistorySearch" placeholder="Cari nomor, keterangan, akun..." aria-label="Cari transaksi keuangan">
                             <select id="financeTypeFilter" aria-label="Jenis transaksi"><option value="all">Semua jenis</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select>
                             <select id="financeAccountFilter" aria-label="Filter akun"><option value="all">Semua akun</option></select>
-                        </div>
+
+                                                    </div>
                         <div class="finance-table-wrap"><table class="gm-dashboard-table finance-table"><thead><tr><th>Tanggal</th><th>Arus</th><th>No. / Referensi</th><th>Keterangan</th><th>Akun</th><th>Metode / Status</th><th class="numeric">Nominal</th></tr></thead><tbody id="financeHistory"><tr><td colspan="7">Memuat riwayat...</td></tr></tbody></table></div>
                     </section>
                 </section>
@@ -386,6 +391,12 @@
             });
 
             root.addEventListener('click', event => {
+                const pageButton = event.target.closest('[data-finance-history-page]');
+                if (pageButton && !pageButton.disabled) {
+                    this.historyPage = Number(pageButton.dataset.financeHistoryPage) || 1;
+                    this.renderHistory();
+                    return;
+                }
                 const button = event.target.closest('button');
                 if (!button || !root.contains(button)) return;
 
@@ -423,6 +434,7 @@
                         preset.classList.remove('is-selected');
                     });
                     this.renderCurrentPeriod();
+                    this.historyPage = 1;
                     this.renderHistory();
                     return;
                 }
@@ -445,10 +457,11 @@
             });
 
             root.addEventListener('input', event => {
-                if (event.target.id === 'financeHistorySearch') this.renderHistory();
+                if (event.target.id === 'financeHistorySearch') { this.historyPage = 1; this.renderHistory(); }
             });
             root.addEventListener('change', event => {
                 if (['financeTypeFilter', 'financeAccountFilter'].includes(event.target.id)) {
+                    this.historyPage = 1;
                     this.renderHistory();
                 }
             });
@@ -475,13 +488,34 @@
                 button.classList.toggle('is-selected', button.dataset.financePreset === preset);
             });
             this.renderCurrentPeriod();
+            this.historyPage = 1;
             this.renderHistory();
         },
 
         getRange() {
-            const from = document.getElementById('financeFromDate')?.value || getMonthStart();
-            const to = document.getElementById('financeToDate')?.value || getToday();
-            return from <= to ? { start: from, end: to } : { start: to, end: from };
+            const selectedFrom =
+                document.getElementById('financeFromDate')?.value || getMonthStart();
+
+            const selectedTo =
+                document.getElementById('financeToDate')?.value || getToday();
+
+            let start = selectedFrom;
+            let end = selectedTo;
+
+            if (start > end) {
+                [start, end] = [end, start];
+            }
+
+            // Pembukuan baru tidak menampilkan arus kas sebelum 1 Desember 2026.
+            if (start < BOOKKEEPING_START_DATE) {
+                start = BOOKKEEPING_START_DATE;
+            }
+
+            if (end < BOOKKEEPING_START_DATE) {
+                end = BOOKKEEPING_START_DATE;
+            }
+
+            return { start, end };
         },
 
         applyDateFilter(records, field, range) {
@@ -565,7 +599,7 @@
             if (!element) return;
             element.textContent = text || '';
             element.classList.toggle('is-error', Boolean(isError));
-        },
+                    },
 
         async saveExpense(event) {
             event.preventDefault();
@@ -592,6 +626,12 @@
             }
 
             const expenseDate = String(formData.get('expense_date') || getToday());
+            if (expenseDate < BOOKKEEPING_START_DATE) {
+                if (message) {
+                    message.textContent = 'Pengeluaran hanya dapat dicatat mulai 1 Desember 2026.';
+                }
+                return;
+            }
             const datePart = expenseDate.replaceAll('-', '');
             const record = {
                 expense_number: `EXP-${datePart}-${Date.now().toString().slice(-6)}`,
@@ -652,6 +692,12 @@
             }
 
             const incomeDate = String(formData.get('income_date') || getToday());
+            if (incomeDate < BOOKKEEPING_START_DATE) {
+                if (message) {
+                    message.textContent = 'Pemasukan manual hanya dapat dicatat mulai 1 Desember 2026.';
+                }
+                return;
+            }
             const record = {
                 income_number: `INC-${incomeDate.replaceAll('-', '')}-${Date.now()}`,
                 income_date: incomeDate,
@@ -696,8 +742,17 @@
                 this.showMessage('Koneksi Supabase tidak tersedia.', true);
                 return;
             }
+
             if (!accountId || !Number.isFinite(openingBalance) || openingBalance < 0) {
                 this.showMessage('Masukkan saldo awal yang valid dan tidak kurang dari nol.', true);
+                return;
+            }
+
+            if (getToday() < BOOKKEEPING_START_DATE) {
+                this.showMessage(
+                    'Saldo awal pembukuan baru dapat ditetapkan mulai 1 Desember 2026.',
+                    true
+                );
                 return;
             }
 
@@ -709,26 +764,44 @@
             try {
                 const { data, error } = await client
                     .from('financial_accounts')
-                    .update({ opening_balance: openingBalance })
+                    .update({
+                        opening_balance: openingBalance,
+                        opening_balance_date: BOOKKEEPING_START_DATE
+                    })
                     .eq('id', accountId)
-                    .select('id,opening_balance')
+                    .select('id,opening_balance,opening_balance_date')
                     .maybeSingle();
 
                 if (error) throw error;
+
                 if (!data) {
-                    throw new Error('Saldo tidak berubah. Pastikan akun Anda memiliki role owner atau finance.');
+                    throw new Error(
+                        'Saldo tidak berubah. Pastikan akun Anda memiliki izin untuk mengubah saldo.'
+                    );
                 }
 
                 this.accounts = this.accounts.map(account =>
                     String(account.id) === accountId
-                        ? { ...account, opening_balance: data.opening_balance }
+                        ? {
+                            ...account,
+                            opening_balance: data.opening_balance,
+                            opening_balance_date: data.opening_balance_date
+                        }
                         : account
                 );
+
                 this.renderAccounts();
-                this.showMessage('Saldo awal akun berhasil diperbarui.');
+                this.showMessage(
+                    `Saldo awal ${BOOKKEEPING_START_DATE} berhasil disimpan.`
+                );
+
             } catch (error) {
                 console.error('Gagal memperbarui saldo awal:', error);
-                this.showMessage('Saldo awal gagal diperbarui: ' + (error.message || error), true);
+                this.showMessage(
+                    'Saldo awal gagal diperbarui: ' + (error.message || error),
+                    true
+                );
+
                 if (submitButton) {
                     submitButton.disabled = false;
                     submitButton.textContent = 'Simpan saldo awal';
@@ -739,52 +812,156 @@
         renderAccounts() {
             const container = document.getElementById('financeAccounts');
             if (!container) return;
-            this.setText('financeAccountCount', `${this.accounts.length.toLocaleString('id-ID')} akun aktif`);
+
+            this.setText(
+                'financeAccountCount',
+                `${this.accounts.length.toLocaleString('id-ID')} akun aktif`
+            );
 
             const accountCards = this.accounts.map(account => {
                 const opening = Number(account.opening_balance) || 0;
-                const income = this.payments
-                    .filter(payment => String(payment.financial_account_id || '') === String(account.id))
-                    .reduce((sum, payment) => sum + paymentFlow(payment), 0) +
-                    this.manualIncomes
-                        .filter(item => String(item.account_id) === String(account.id))
-                        .reduce((sum, item) => sum + Math.abs(Number(item.amount) || 0), 0);
+
+                const openingDate = dateKey(account.opening_balance_date)
+                    || BOOKKEEPING_START_DATE;
+
+                // Pembayaran hanya dihitung sejak tanggal saldo awal akun.
+                const accountPayments = this.payments.filter(payment =>
+                    String(payment.financial_account_id || '') === String(account.id) &&
+                    dateKey(payment.payment_date) >= openingDate
+                );
+
+                const paymentIncome = accountPayments.reduce(
+                    (sum, payment) => sum + paymentFlow(payment),
+                    0
+                );
+
+                // Pemasukan manual setelah tanggal saldo awal.
+                const manualIncome = this.manualIncomes
+                    .filter(item =>
+                        String(item.account_id || '') === String(account.id) &&
+                        dateKey(item.income_date) >= openingDate
+                    )
+                    .reduce(
+                        (sum, item) => sum + Math.abs(Number(item.amount) || 0),
+                        0
+                    );
+
+                // Hanya pengeluaran yang sudah dibayar yang mengurangi saldo.
                 const expenses = this.expenses
-                    .filter(expense => String(expense.account_id || '') === String(account.id) && isPaid(expense.payment_status))
-                    .reduce((sum, expense) => sum + Math.abs(Number(expense.amount) || 0), 0);
+                    .filter(expense =>
+                        String(expense.account_id || '') === String(account.id) &&
+                        isPaid(expense.payment_status) &&
+                        dateKey(expense.expense_date) >= openingDate
+                    )
+                    .reduce(
+                        (sum, expense) => sum + Math.abs(Number(expense.amount) || 0),
+                        0
+                    );
+
+                const income = paymentIncome + manualIncome;
                 const balance = opening + income - expenses;
-                return `<article class="finance-account-card ${balance < 0 ? 'is-negative' : ''}">
-                    <div class="finance-account-top"><span class="finance-account-icon">${escapeHTML((account.account_name || 'A').slice(0, 1).toUpperCase())}</span><div><strong>${escapeHTML(account.account_name || 'Akun keuangan')}</strong><small>${escapeHTML(account.account_type || account.bank_name || 'Akun aktif')}</small></div></div>
-                    <span class="finance-account-balance-label">Saldo berjalan</span><strong class="finance-account-balance">${escapeHTML(money(balance))}</strong>
-                    <div class="finance-account-breakdown"><span>Saldo awal <b>${escapeHTML(money(opening))}</b></span><span>Pemasukan <b>${escapeHTML(money(income))}</b></span><span>Pengeluaran dibayar <b>${escapeHTML(money(expenses))}</b></span></div>
-                    <button type="button" class="finance-opening-toggle" data-finance-edit-opening="${escapeHTML(account.id)}">Ubah saldo awal</button>
-                    <form class="finance-opening-form" data-account-id="${escapeHTML(account.id)}" hidden>
-                        <label>Saldo awal (Rp)<input type="number" name="opening_balance" min="0" step="1" value="${escapeHTML(opening)}" required></label>
-                        <small>Atur saldo pada awal pencatatan. Pembayaran dan pengeluaran tercatat tetap dihitung terpisah.</small>
-                        <div class="finance-opening-actions">
-                            <button type="button" class="finance-opening-cancel" data-finance-opening-cancel>Batal</button>
-                            <button type="submit" class="finance-opening-save">Simpan saldo awal</button>
+
+                return `
+                    <article class="finance-account-card ${balance < 0 ? 'is-negative' : ''}">
+                        <div class="finance-account-top">
+                            <span class="finance-account-icon">
+                                ${escapeHTML((account.account_name || 'A').slice(0, 1).toUpperCase())}
+                            </span>
+                            <div>
+                                <strong>${escapeHTML(account.account_name || 'Akun keuangan')}</strong>
+                                <small>${escapeHTML(account.account_type || account.bank_name || 'Akun aktif')}</small>
+                            </div>
                         </div>
-                    </form>
-                </article>`;
+
+                        <span class="finance-account-balance-label">Saldo berjalan</span>
+                        <strong class="finance-account-balance">
+                            ${escapeHTML(money(balance))}
+                        </strong>
+
+                        <div class="finance-account-breakdown">
+                            <span>Saldo awal <b>${escapeHTML(money(opening))}</b></span>
+                            <span>Uang masuk <b>${escapeHTML(money(income))}</b></span>
+                            <span>Uang keluar <b>${escapeHTML(money(expenses))}</b></span>
+                        </div>
+
+                        <small class="finance-account-date">
+                            Saldo awal per ${escapeHTML(formatDate(openingDate))}
+                        </small>
+
+                        <button
+                            type="button"
+                            class="finance-opening-toggle"
+                            data-finance-edit-opening="${escapeHTML(account.id)}">
+                            Ubah saldo awal
+                        </button>
+
+                        <form
+                            class="finance-opening-form"
+                            data-account-id="${escapeHTML(account.id)}"
+                            hidden>
+
+                            <label>
+                                Saldo awal per 1 Desember 2026 (Rp)
+                                <input
+                                    type="number"
+                                    name="opening_balance"
+                                    min="0"
+                                    step="1"
+                                    value="${escapeHTML(opening)}"
+                                    required>
+                            </label>
+
+                            <small>
+                                Masukkan saldo aktual akun pada awal pembukuan.
+                                Transaksi sebelum 1 Desember tidak akan dihitung dalam saldo berjalan baru.
+                            </small>
+
+                            <div class="finance-opening-actions">
+                                <button
+                                    type="button"
+                                    class="finance-opening-cancel"
+                                    data-finance-opening-cancel>
+                                    Batal
+                                </button>
+
+                                <button type="submit" class="finance-opening-save">
+                                    Simpan saldo awal
+                                </button>
+                            </div>
+                        </form>
+                    </article>
+                `;
             });
+
             container.innerHTML = accountCards.length
                 ? `<div class="finance-account-grid">${accountCards.join('')}</div>`
                 : '<p class="finance-empty">Belum ada akun keuangan aktif.</p>';
 
+            // Pembayaran yang belum memiliki akun tujuan tetap ditampilkan terpisah.
             const unallocated = this.payments
-                .filter(payment => !payment.financial_account_id)
-                .reduce((sum, payment) => sum + paymentFlow(payment), 0);
-            const unallocatedContainer = document.getElementById('financeUnallocatedIncome');
+                .filter(payment =>
+                    !payment.financial_account_id &&
+                    dateKey(payment.payment_date) >= BOOKKEEPING_START_DATE
+                )
+                .reduce(
+                    (sum, payment) => sum + paymentFlow(payment),
+                    0
+                );
+
+            const unallocatedContainer =
+                document.getElementById('financeUnallocatedIncome');
+
             if (unallocatedContainer) {
                 unallocatedContainer.innerHTML = unallocated
-                    ? `<span>Arus pembayaran yang belum dialokasikan ke akun</span><strong>${escapeHTML(money(unallocated))}</strong>`
+                    ? `
+                        <span>Arus pembayaran sejak 1 Desember yang belum dialokasikan ke akun</span>
+                        <strong>${escapeHTML(money(unallocated))}</strong>
+                    `
                     : '';
             }
         },
 
-
-        renderHistory() {
+                renderHistory() {
             const tbody = document.getElementById('financeHistory');
             if (!tbody) return;
 
@@ -887,17 +1064,17 @@
                 .sort((a, b) => dateKey(b.date).localeCompare(dateKey(a.date)));
 
             if (!rows.length) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="7" class="finance-empty-cell">
-                            Tidak ada catatan yang cocok dengan periode dan filter.
-                        </td>
-                    </tr>
-                `;
+                tbody.innerHTML = `<tr><td colspan="7" class="finance-empty-cell">Tidak ada catatan yang cocok dengan periode dan filter.</td></tr>`;
+                this.renderHistoryPagination(0);
                 return;
             }
 
-            tbody.innerHTML = rows.slice(0, 500).map(row => {
+            const pageCount = Math.max(1, Math.ceil(rows.length / this.historyPageSize));
+            this.historyPage = Math.min(Math.max(1, this.historyPage), pageCount);
+            const startIndex = (this.historyPage - 1) * this.historyPageSize;
+            const pageRows = rows.slice(startIndex, startIndex + this.historyPageSize);
+
+            tbody.innerHTML = pageRows.map(row => {
                 const amountClass = row.amount < 0
                     ? 'is-negative'
                     : row.amount > 0
@@ -939,30 +1116,92 @@
                 `;
             }).join('');
 
-            if (rows.length > 500) {
-                const note = document.createElement('tr');
-                const cell = document.createElement('td');
-
-                cell.colSpan = 7;
-                cell.className = 'finance-empty-cell';
-                cell.textContent =
-                    `Menampilkan 500 dari ${rows.length.toLocaleString('id-ID')} catatan. Persempit periode atau pencarian untuk melihat data lain.`;
-
-                note.appendChild(cell);
-                tbody.appendChild(note);
-            }
+            this.renderHistoryPagination(rows.length);
         },
 
+        renderHistoryPagination(total) {
+            const tbody = document.getElementById('financeHistory');
+            const wrapper = tbody?.closest('.finance-table-wrap');
+            if (!wrapper) return;
+
+            let pager = wrapper.querySelector('#financeHistoryPagination');
+
+            if (!pager) {
+                pager = document.createElement('div');
+                pager.id = 'financeHistoryPagination';
+                pager.className = 'finance-history-pagination';
+                wrapper.appendChild(pager);
+            }
+
+            const size = this.historyPageSize;
+            const pages = Math.max(1, Math.ceil(total / size));
+            const page = Math.min(Math.max(1, this.historyPage), pages);
+
+            this.historyPage = page;
+
+            if (total <= size) {
+                pager.innerHTML = '';
+                return;
+            }
+
+            const start = (page - 1) * size;
+
+            const buttons = [
+                `<button type="button" data-finance-history-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>Sebelumnya</button>`
+            ];
+
+            for (let n = 1; n <= pages; n++) {
+                if (
+                    pages > 7 &&
+                    n > 2 &&
+                    n < pages - 1 &&
+                    Math.abs(n - page) > 1
+                ) {
+                    if (n === 3 || n === pages - 2) {
+                        buttons.push('<span>…</span>');
+                    }
+                    continue;
+                }
+
+                buttons.push(`
+                    <button
+                        type="button"
+                        data-finance-history-page="${n}"
+                        class="${n === page ? 'is-active' : ''}">
+                        ${n}
+                    </button>
+                `);
+            }
+
+            buttons.push(`
+                <button
+                    type="button"
+                    data-finance-history-page="${page + 1}"
+                    ${page >= pages ? 'disabled' : ''}>
+                    Berikutnya
+                </button>
+            `);
+
+            pager.innerHTML = `
+                <span>
+                    Menampilkan ${start + 1}–${Math.min(start + size, total)}
+                    dari ${total.toLocaleString('id-ID')} catatan
+                </span>
+                <div>${buttons.join('')}</div>
+            `;
+        },
 
         showError(message) {
             const accounts = document.getElementById('financeAccounts');
             const history = document.getElementById('financeHistory');
+
             if (accounts) {
                 const error = document.createElement('p');
                 error.className = 'finance-empty';
                 error.textContent = message;
                 accounts.replaceChildren(error);
             }
+
             if (history) {
                 history.innerHTML = '';
                 const row = document.createElement('tr');

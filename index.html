@@ -9,7 +9,10 @@
 
     <!-- CSS utama -->
     <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/dashboard.css">
     <link rel="stylesheet" href="./css/modules.css">
+    <link rel="stylesheet" href="./css/measurement.css">
+    <link rel="stylesheet" href="./css/reports.css">
     <link rel="stylesheet" href="./css/receipts.css">
     <link rel="stylesheet" href="./css/login.css">
     <link rel="stylesheet" href="./css/mobile.css">
@@ -399,7 +402,89 @@
                     Dokumen ini diterbitkan oleh Gorden Malang Official.
                 </footer>
 
+
             </div>
+
+            <!-- BOTTOM NAVIGATION MOBILE -->
+            <nav class="gm-bottom-nav no-print" id="gmBottomNav" aria-label="Navigasi aplikasi">
+
+                <button type="button" class="gm-bottom-nav-item gm-nav-button active"
+                    data-module="dashboard">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Beranda</span>
+                </button>
+
+                <button type="button" class="gm-bottom-nav-item gm-nav-button"
+                    data-module="receipts">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Transaksi</span>
+                </button>
+
+                <button type="button" class="gm-bottom-nav-item gm-nav-button"
+                    data-module="schedule">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span>Jadwal</span>
+                </button>
+
+                <button type="button" class="gm-bottom-nav-item gm-nav-button"
+                    data-module="customers">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Pelanggan</span>
+                </button>
+
+                <button type="button" class="gm-bottom-nav-item" id="gmBottomMore"
+                    aria-expanded="false" aria-controls="gmBottomMorePanel">
+                    <i class="fa-solid fa-ellipsis"></i>
+                    <span>Lainnya</span>
+                </button>
+
+            </nav>
+
+            <!-- PANEL MENU LAINNYA -->
+            <div class="gm-bottom-more-panel no-print" id="gmBottomMorePanel" hidden>
+
+                <div class="gm-bottom-more-heading">
+                    <strong>Menu Lainnya</strong>
+                    <button type="button" id="gmBottomMoreClose" aria-label="Tutup menu">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="gm-bottom-more-grid">
+
+                    <button type="button" class="gm-bottom-more-item gm-nav-button"
+                        data-module="finance">
+                        <i class="fa-solid fa-wallet"></i>
+                        <span>Keuangan</span>
+                    </button>
+
+                    <button type="button" class="gm-bottom-more-item gm-nav-button"
+                        data-module="measurement">
+                        <i class="fa-solid fa-ruler-combined"></i>
+                        <span>Pengukuran</span>
+                    </button>
+
+                    <button type="button" class="gm-bottom-more-item gm-nav-button"
+                        data-module="production">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                        <span>Produksi</span>
+                    </button>
+
+                    <button type="button" class="gm-bottom-more-item gm-nav-button"
+                        data-module="reports">
+                        <i class="fa-solid fa-chart-column"></i>
+                        <span>Laporan</span>
+                    </button>
+
+                    <button type="button" class="gm-bottom-more-item gm-nav-button"
+                        data-module="admins">
+                        <i class="fa-solid fa-user-shield"></i>
+                        <span>Manajemen Admin</span>
+                    </button>
+
+                </div>
+            </div>
+
         </div>
     </div>
 

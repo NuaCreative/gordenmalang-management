@@ -1,0 +1,726 @@
+/* =========================================================
+   GORDEN MALANG - DASHBOARD (DESAIN BARU)
+   File: css/dashboard.css -> GANTI ISI CSS DASHBOARD LAMA
+   Memakai class baru berawalan "dsh-" dan selector yang
+   diperkuat agar tidak tertimpa gaya modul lain.
+========================================================= */
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh {
+    --d-navy: #14243a;
+    --d-navy-2: #203b5d;
+    --d-gold: #b08a4b;
+    --d-gold-dark: #8a6420;
+    --d-ink: #111a33;
+    --d-text: #2a3354;
+    --d-muted: #5b6688;
+    --d-line: #e3e6ef;
+    --d-soft: #f4f5f8;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-bottom: 32px !important;
+    color: var(--d-text) !important;
+    font-family: inherit !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh *,
+:is(#mainContent, #gmDashboardContainer, body) .dsh *::before,
+:is(#mainContent, #gmDashboardContainer, body) .dsh *::after {
+    box-sizing: border-box !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh h2 {
+    margin: 0 !important;
+    padding: 0 !important;
+    color: var(--d-ink) !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh p {
+    margin: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    min-height: 46px !important;
+    padding: 0 18px !important;
+    border: 1px solid var(--d-line) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    color: var(--d-ink) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-btn:hover {
+    background: var(--d-soft) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-btn.primary {
+    border-color: var(--d-navy) !important;
+    background: var(--d-navy) !important;
+    color: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-btn.primary:hover {
+    background: var(--d-navy-2) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-btn.full {
+    width: 100% !important;
+    margin-top: 14px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh button:focus-visible,
+:is(#mainContent, #gmDashboardContainer, body) .dsh a:focus-visible {
+    outline: 3px solid rgba(176, 138, 75, .45) !important;
+    outline-offset: 2px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-head {
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 16px !important;
+    margin: 0 0 20px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-eyebrow {
+    display: block !important;
+    margin-bottom: 6px !important;
+    color: var(--d-gold-dark) !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-head p {
+    color: var(--d-muted) !important;
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpis {
+    display: grid !important;
+    grid-template-columns: 1.5fr 1fr 1fr 1fr !important;
+    gap: 16px !important;
+    margin: 0 0 20px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi {
+    min-width: 0 !important;
+    padding: 20px !important;
+    border: 1px solid var(--d-line) !important;
+    border-radius: 20px !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi-head {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi-icon {
+    display: inline-flex !important;
+    flex: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+    font-style: normal !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi-head > span {
+    color: #4a5578 !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi > strong {
+    display: block !important;
+    margin: 16px 0 6px !important;
+    font-size: clamp(24px, 2.2vw, 30px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -.6px !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi > small {
+    display: block !important;
+    color: var(--d-muted) !important;
+    font-size: 12.5px !important;
+    line-height: 1.45 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-bill {
+    border-color: var(--d-navy) !important;
+    background: var(--d-navy) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-bill .dsh-kpi-icon {
+    background: #192853 !important;
+    color: #e8c875 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-bill .dsh-kpi-head > span,
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-bill > small {
+    color: #c9d1e8 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-bill > strong {
+    color: #e8c875 !important;
+    font-size: clamp(28px, 2.8vw, 36px) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-height: 44px !important;
+    margin-top: 6px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: #e8c875 !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi-link:hover {
+    text-decoration: underline !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-order .dsh-kpi-icon {
+    background: #e8eefb !important;
+    color: #1f3f8f !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-order > strong {
+    color: #1f3f8f !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-late .dsh-kpi-icon {
+    background: #fdecea !important;
+    color: #b3261e !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-late > strong {
+    color: #b3261e !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-draft .dsh-kpi-icon {
+    background: #fbefd5 !important;
+    color: #7a4b00 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi.is-draft > strong {
+    color: #7a4b00 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) !important;
+    gap: 20px !important;
+    align-items: start !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-col {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 20px !important;
+    min-width: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-card {
+    min-width: 0 !important;
+    padding: 20px 22px !important;
+    border: 1px solid var(--d-line) !important;
+    border-radius: 20px !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-card-head {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    margin: 0 0 14px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-card-head p {
+    margin-top: 4px !important;
+    color: var(--d-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-chip {
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-style: normal !important;
+    font-weight: 800 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-chip.is-red {
+    background: #fdecea !important;
+    color: #b3261e !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-tabs {
+    display: flex !important;
+    gap: 4px !important;
+    overflow-x: auto !important;
+    border-bottom: 1px solid var(--d-line) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-tab {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-height: 44px !important;
+    padding: 0 14px !important;
+    border: 0 !important;
+    border-bottom: 3px solid transparent !important;
+    background: transparent !important;
+    color: #4a5578 !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-tab em {
+    padding: 2px 8px !important;
+    border-radius: 999px !important;
+    background: #eef0f6 !important;
+    font-size: 11px !important;
+    font-style: normal !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-tab.is-on {
+    border-bottom-color: var(--d-gold) !important;
+    color: var(--d-navy) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-tab.is-on em {
+    background: var(--d-navy) !important;
+    color: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-tabpanel {
+    overflow-x: auto !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-table {
+    min-width: 620px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-trh,
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-row {
+    display: grid !important;
+    grid-template-columns: 2.2fr 1.2fr 1.2fr auto !important;
+    gap: 16px !important;
+    align-items: center !important;
+    padding: 0 10px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-trh {
+    padding-top: 12px !important;
+    padding-bottom: 10px !important;
+    color: var(--d-muted) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 1.1px !important;
+    text-transform: uppercase !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-row {
+    min-height: 68px !important;
+    border-top: 1px solid #eef0f5 !important;
+    border-radius: 12px !important;
+    font-size: 14px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-row:hover {
+    background: #f8f9fc !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-who {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-info {
+    min-width: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-info b {
+    display: block !important;
+    color: var(--d-ink) !important;
+    overflow-wrap: anywhere !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-info small {
+    display: block !important;
+    margin-top: 2px !important;
+    color: var(--d-muted) !important;
+    font-size: 12px !important;
+    overflow-wrap: anywhere !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-av {
+    display: inline-flex !important;
+    flex: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-tone-0 {
+    background: #e8eefb !important;
+    color: #1f3f8f !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-tone-1 {
+    background: #fbefd5 !important;
+    color: #7a4b00 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-tone-2 {
+    background: #e4f4ec !important;
+    color: #16643f !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-tone-3 {
+    background: #f6e6ee !important;
+    color: #8a1f55 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-val strong {
+    display: block !important;
+    color: var(--d-ink) !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-val strong.is-due {
+    color: #b3261e !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-val small {
+    display: block !important;
+    margin-top: 2px !important;
+    color: var(--d-muted) !important;
+    font-size: 12px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-badge {
+    display: inline-block !important;
+    padding: 5px 10px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-badge.is-gold {
+    background: #fbefd5 !important;
+    color: #7a4b00 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-badge.is-red {
+    background: #fdecea !important;
+    color: #b3261e !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-act-cell {
+    display: flex !important;
+    justify-content: flex-end !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-act {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-height: 44px !important;
+    padding: 0 14px !important;
+    border: 1px solid var(--d-line) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    color: var(--d-text) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-act:hover {
+    background: var(--d-soft) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-act.is-wa {
+    border-color: transparent !important;
+    background: #e4f4ec !important;
+    color: #16643f !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-act.is-wa:hover {
+    background: #16643f !important;
+    color: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-foot {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 14px 10px 2px !important;
+    border-top: 1px solid #eef0f5 !important;
+    color: var(--d-muted) !important;
+    font-size: 13px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--d-navy) !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-link:hover {
+    text-decoration: underline !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-bar {
+    display: flex !important;
+    gap: 4px !important;
+    height: 12px !important;
+    margin: 4px 0 12px !important;
+    overflow: hidden !important;
+    border-radius: 999px !important;
+    background: #eef0f6 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-bar i {
+    display: block !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-stage {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    padding: 0 4px !important;
+    border: 0 !important;
+    border-top: 1px solid #eef0f5 !important;
+    background: transparent !important;
+    color: var(--d-text) !important;
+    font-family: inherit !important;
+    font-size: 14px !important;
+    text-align: left !important;
+    cursor: pointer !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-stage:hover:not(:disabled) {
+    background: #f8f9fc !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-stage:disabled {
+    cursor: default !important;
+    opacity: .6 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-stage-name {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-stage-name i {
+    display: inline-block !important;
+    width: 10px !important;
+    height: 10px !important;
+    border-radius: 3px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-stage b {
+    color: var(--d-ink) !important;
+    font-size: 16px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-late {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    padding: 10px 0 !important;
+    border-top: 1px solid #eef0f5 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-late b {
+    display: block !important;
+    color: var(--d-ink) !important;
+    font-size: 14px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-late small {
+    color: var(--d-muted) !important;
+    font-size: 12px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-dot {
+    flex: none !important;
+    width: 10px !important;
+    height: 10px !important;
+    margin-top: 5px !important;
+    border-radius: 50% !important;
+    background: #b3261e !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-loading,
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-empty {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 110px !important;
+    padding: 24px 16px !important;
+    border: 1px dashed #d9dde8 !important;
+    border-radius: 16px !important;
+    background: #f7f8fb !important;
+    color: var(--d-muted) !important;
+    font-size: 13.5px !important;
+    text-align: center !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-empty.is-error {
+    border-color: #f4c7c3 !important;
+    background: #fdecea !important;
+    color: #b3261e !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-message {
+    margin-top: 16px !important;
+    color: var(--d-muted) !important;
+    font-size: 12.5px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-message:empty {
+    display: none !important;
+}
+
+@media (max-width: 1200px) {
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-grid {
+    grid-template-columns: 1fr !important;
+}
+
+}
+
+@media (max-width: 700px) {
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-actions {
+    width: 100% !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-card {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-table {
+    min-width: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-trh {
+    display: none !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-row {
+    grid-template-columns: 1fr auto !important;
+    gap: 8px 12px !important;
+    padding: 12px 6px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-who {
+    grid-column: 1 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-val {
+    grid-column: 1 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-badge-cell {
+    grid-column: 1 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-act-cell {
+    grid-column: 2 !important;
+    grid-row: 1 / 4 !important;
+    align-self: center !important;
+}
+
+}
+
+@media (max-width: 600px) {
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpis {
+    grid-template-columns: 1fr !important;
+}
+
+}
+
+@media print {
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-actions,
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-act,
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-link,
+:is(#mainContent, #gmDashboardContainer, body) .dsh .dsh-kpi-link {
+    display: none !important;
+}
+
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .dsh [hidden][hidden] {
+    display: none !important;
+}

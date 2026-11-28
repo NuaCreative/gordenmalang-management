@@ -1,3 +1,9 @@
+
+/* =========================================================
+   GM MANAGEMENT - MOBILE SIDEBAR & DASHBOARD
+   Khusus layar ponsel, desktop tidak berubah.
+========================================================= */
+
 /* Navigasi dan dashboard yang lebih ringkas pada layar ponsel. */
 .gm-sidebar-header {
     display: contents;
@@ -292,5 +298,1519 @@
 @media (prefers-reduced-motion: reduce) {
     .gm-sidebar-toggle {
         transition: none;
+    }
+}
+
+
+/* =========================================================
+   GM MANAGEMENT - RESPONSIVE MOBILE REFINEMENT
+   Khusus layar ponsel, desktop tidak berubah.
+========================================================= */
+
+@media (max-width: 700px) {
+
+    /* 1. Tata letak utama */
+    .gm-main {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        padding: 14px 12px 24px;
+    }
+
+    .gm-main > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .gm-main .container,
+    .gm-main .container-fluid {
+        width: 100%;
+        max-width: 100%;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    /* 2. Judul halaman dan toolbar */
+    .gm-main h1 {
+        font-size: 1.35rem;
+        line-height: 1.3;
+    }
+
+    .gm-main h2 {
+        font-size: 1.15rem;
+        line-height: 1.35;
+    }
+
+    .gm-main h3 {
+        font-size: 1rem;
+    }
+
+    .gm-main .page-header,
+    .gm-main .module-header,
+    .gm-main .section-header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .gm-main .page-header > *,
+    .gm-main .module-header > *,
+    .gm-main .section-header > * {
+        min-width: 0;
+    }
+
+    /* 3. Panel dan kartu */
+    .gm-main .card,
+    .gm-main .gm-card,
+    .gm-main .gm-dashboard-panel,
+    .gm-main .module-panel {
+        max-width: 100%;
+        min-width: 0;
+        border-radius: 12px;
+    }
+
+    .gm-main .card-body {
+        padding: 14px;
+    }
+
+    /* 4. Formulir */
+    .gm-main form .row {
+        margin-left: -6px;
+        margin-right: -6px;
+    }
+
+    .gm-main form .row > [class*="col-"] {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+
+    .gm-main input:not([type="checkbox"]):not([type="radio"]),
+    .gm-main select,
+    .gm-main textarea {
+        max-width: 100%;
+        min-width: 0;
+        font-size: 16px;
+    }
+
+    .gm-main .form-control,
+    .gm-main .form-select {
+        min-height: 42px;
+    }
+
+    /* 5. Tombol dan kelompok aksi */
+    .gm-main .btn {
+        min-height: 38px;
+        white-space: normal;
+    }
+
+    .gm-main .btn-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .gm-main .btn-group > .btn {
+        border-radius: 7px !important;
+    }
+
+    /* 6. Tabel */
+    .gm-main .table-responsive,
+    .gm-main .table-wrapper,
+    .gm-main .gm-table-wrapper {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .gm-main .table-responsive table,
+    .gm-main .table-wrapper table,
+    .gm-main .gm-table-wrapper table {
+        min-width: 600px;
+        margin-bottom: 0;
+    }
+
+    /* 7. Filter dan pencarian */
+    .gm-main .filter-controls,
+    .gm-main .search-controls,
+    .gm-main .toolbar,
+    .gm-main .module-toolbar {
+        width: 100%;
+        max-width: 100%;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .gm-main .filter-controls > *,
+    .gm-main .search-controls > *,
+    .gm-main .toolbar > *,
+    .gm-main .module-toolbar > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    /* 8. Grid dan ringkasan */
+    .gm-main .row {
+        --bs-gutter-x: 12px;
+        --bs-gutter-y: 12px;
+    }
+
+    .gm-main .gm-dashboard-flow-list,
+    .gm-main .gm-dashboard-flow-steps {
+        grid-template-columns: 1fr;
+    }
+
+    /* 9. Gambar dan konten panjang */
+    .gm-main img,
+    .gm-main video {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .gm-main {
+        overflow-wrap: break-word;
+    }
+
+    /* 10. Modal */
+    .modal-dialog {
+        width: auto;
+        max-width: calc(100% - 20px);
+        margin: 10px auto;
+    }
+
+    .modal-body {
+        max-height: calc(100dvh - 180px);
+        overflow-y: auto;
+    }
+
+    .modal-footer {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .modal-footer .btn {
+        margin: 0;
+    }
+}
+
+/* Ponsel dengan layar sangat kecil */
+@media (max-width: 380px) {
+    .gm-main {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .gm-main .card-body {
+        padding: 11px;
+    }
+
+    .gm-main .btn {
+        font-size: 0.82rem;
+    }
+}
+
+
+/* =========================================================
+   PERBAIKAN MENU NAVIGASI PONSEL
+========================================================= */
+
+@media (max-width: 700px) {
+    .gm-sidebar-menu {
+        max-height: calc(100dvh - 115px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
+
+    .gm-sidebar-menu .gm-menu-label {
+        margin-top: 1px;
+        margin-bottom: 4px;
+        font-size: 8px;
+    }
+
+    .gm-sidebar-menu .gm-navigation {
+        gap: 3px;
+    }
+
+    .gm-sidebar-menu .gm-nav-button {
+        min-height: 36px;
+        padding: 6px 7px;
+        gap: 6px;
+    }
+
+    .gm-sidebar-menu .gm-nav-button span {
+        font-size: 9px;
+        line-height: 1.2;
+    }
+
+    .gm-sidebar-menu .gm-navigation + .gm-menu-label {
+        margin-top: 8px;
+    }
+}
+
+@media (max-width: 380px) {
+    .gm-sidebar-menu {
+        max-height: calc(100dvh - 105px);
+        padding: 9px;
+    }
+
+    .gm-sidebar-menu .gm-nav-button {
+        min-height: 34px;
+        padding: 5px 6px;
+    }
+}
+
+
+/* =========================================================
+   GM MANAGEMENT - MOBILE BOTTOM NAVIGATION
+========================================================= */
+
+.gm-bottom-nav,
+.gm-bottom-more-panel {
+    display: none;
+}
+
+@media (max-width: 700px) {
+
+    /* Sembunyikan menu sidebar lama */
+    .gm-sidebar-menu {
+        display: none !important;
+    }
+
+    .gm-sidebar-toggle {
+        display: none !important;
+    }
+
+    .gm-sidebar {
+        position: relative;
+        top: auto;
+        z-index: 10;
+        width: 100%;
+        min-width: 0;
+        padding: 10px 14px;
+        border-radius: 0;
+    }
+
+    .gm-sidebar-header {
+        min-height: 42px;
+    }
+
+    /* Ruang konten agar tidak tertutup navigasi bawah */
+    .gm-main {
+        padding-bottom: calc(100px + env(safe-area-inset-bottom));
+    }
+
+    /* Bottom Navigation */
+    .gm-bottom-nav {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1100;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 2px;
+        min-height: 66px;
+        padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+        background: #ffffff;
+        border-top: 1px solid #e8e5df;
+        box-shadow: 0 -4px 18px rgba(20, 36, 58, 0.09);
+    }
+
+    .gm-bottom-nav-item {
+        display: flex;
+        min-width: 0;
+        min-height: 50px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 5px 2px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: #87909c;
+        font-family: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: color 0.2s ease, background 0.2s ease;
+    }
+
+    .gm-bottom-nav-item i {
+        font-size: 18px;
+        line-height: 1;
+    }
+
+    .gm-bottom-nav-item span {
+        overflow: hidden;
+        max-width: 100%;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.2;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .gm-bottom-nav-item.active {
+        background: #f5f1e8;
+        color: #14243a;
+    }
+
+    .gm-bottom-nav-item.active i {
+        color: #b08a4b;
+    }
+
+    .gm-bottom-nav-item:focus-visible {
+        outline: 2px solid #b08a4b;
+        outline-offset: -2px;
+    }
+
+    /* Panel Menu Lainnya */
+    .gm-bottom-more-panel {
+        position: fixed;
+        right: 12px;
+        bottom: calc(76px + env(safe-area-inset-bottom));
+        left: 12px;
+        z-index: 1090;
+        display: block;
+        padding: 17px;
+        background: #ffffff;
+        border: 1px solid #eee9df;
+        border-radius: 17px;
+        box-shadow: 0 8px 35px rgba(20, 36, 58, 0.18);
+        animation: gmMorePanelIn 0.2s ease-out;
+    }
+
+    .gm-bottom-more-panel[hidden] {
+        display: none !important;
+    }
+
+    .gm-bottom-more-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 15px;
+        color: #14243a;
+    }
+
+    .gm-bottom-more-heading strong {
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .gm-bottom-more-heading button {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border: 0;
+        border-radius: 9px;
+        background: #f3f4f6;
+        color: #14243a;
+        font-size: 16px;
+    }
+
+    .gm-bottom-more-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .gm-bottom-more-item {
+        display: flex;
+        min-width: 0;
+        min-height: 78px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 10px 5px;
+        border: 1px solid #eeeae2;
+        border-radius: 12px;
+        background: #faf9f6;
+        color: #14243a;
+        font-family: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .gm-bottom-more-item i {
+        color: #b08a4b;
+        font-size: 21px;
+    }
+
+    .gm-bottom-more-item span {
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.3;
+        text-align: center;
+    }
+
+    .gm-bottom-more-item.active {
+        border-color: #b08a4b;
+        background: #f5f1e8;
+    }
+
+    .gm-bottom-more-item:focus-visible {
+        outline: 2px solid #b08a4b;
+        outline-offset: 2px;
+    }
+}
+
+@keyframes gmMorePanelIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Penyesuaian layar sangat kecil */
+@media (max-width: 380px) {
+    .gm-bottom-nav {
+        padding-right: 4px;
+        padding-left: 4px;
+    }
+
+    .gm-bottom-nav-item span {
+        font-size: 9px;
+    }
+
+    .gm-bottom-more-panel {
+        right: 8px;
+        left: 8px;
+        padding: 13px;
+    }
+
+    .gm-bottom-more-grid {
+        gap: 7px;
+    }
+
+    .gm-bottom-more-item {
+        min-height: 72px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gm-bottom-nav-item,
+    .gm-bottom-more-panel {
+        animation: none;
+        transition: none;
+    }
+}
+
+@media (max-width: 700px) {
+    .gm-bottom-nav-item[hidden],
+    .gm-bottom-more-item[hidden] {
+        display: none !important;
+    }
+}
+
+
+/* =========================================================
+   GM MANAGEMENT - MOBILE REPORTS
+   Khusus modul Laporan, desktop tidak berubah.
+========================================================= */
+
+@media (max-width: 700px) {
+
+    .gm-reports {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+        color: #253449;
+    }
+
+    /* Heading */
+    .gm-reports .report-heading {
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 0;
+    }
+
+    .gm-reports .report-heading-title {
+        width: 100%;
+    }
+
+    .gm-reports .finance-eyebrow {
+        color: #2476c7;
+        font-size: 9px;
+        letter-spacing: 1px;
+    }
+
+    .gm-reports .report-heading-title h2 {
+        margin: 0;
+        color: #172b45;
+        font-size: 21px;
+        font-weight: 750;
+        line-height: 1.3;
+    }
+
+    .gm-reports .report-heading-title p {
+        margin-top: 4px;
+        color: #8491a3;
+        font-size: 10px;
+        line-height: 1.5;
+    }
+
+    /* Tombol heading */
+    .gm-reports .report-heading-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 7px;
+    }
+
+    .gm-reports .report-heading-actions .btn {
+        min-width: 0;
+        min-height: 36px;
+        border-radius: 9px;
+        font-size: 10px;
+        box-shadow: none;
+    }
+
+    .gm-reports .report-heading-actions #reportPrint {
+        grid-column: 1 / -1;
+    }
+
+    /* Filter periode */
+    .gm-reports .report-filter-panel {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid #e8edf4;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .gm-reports .report-filter-panel strong {
+        color: #253b56;
+        font-size: 12px;
+    }
+
+    .gm-reports .report-filter-panel small {
+        color: #8a97a8;
+        font-size: 10px;
+        line-height: 1.4;
+    }
+
+    .gm-reports .report-filter-controls {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        gap: 7px;
+    }
+
+    .gm-reports .report-filter-controls label {
+        min-width: 0;
+        width: 100%;
+        font-size: 10px;
+    }
+
+    .gm-reports .report-filter-controls input {
+        width: 100%;
+        min-width: 0;
+        min-height: 40px;
+        padding: 6px;
+        border: 1px solid #e1e8f0;
+        border-radius: 8px;
+        background: #f9fbfd;
+        font-size: 13px;
+        box-sizing: border-box;
+        box-shadow: none;
+    }
+
+    .gm-reports .report-filter-controls > button {
+        min-width: 0;
+        min-height: 36px;
+        padding: 6px 4px;
+        border-radius: 8px;
+        font-size: 10px;
+        box-shadow: none;
+    }
+
+    /* Tombol Terapkan - warna navy seperti semula */
+    .gm-reports .report-filter-controls button[type="submit"] {
+        grid-column: 1 / -1;
+        min-height: 38px;
+        border: 0;
+        border-radius: 9px;
+        background: var(--gm-navy, #14243a);
+        color: #fff;
+        font-weight: 700;
+        box-shadow: none;
+    }
+
+    /* KPI utama */
+    .gm-reports .report-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .gm-reports .finance-kpi {
+        min-width: 0;
+        gap: 5px;
+        padding: 12px;
+        border: 1px solid #e8edf4;
+        border-radius: 11px;
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .gm-reports .finance-kpi::before {
+        display: none;
+    }
+
+    .gm-reports .finance-kpi span {
+        color: #8794a5;
+        font-size: 10px;
+        font-weight: 500;
+    }
+
+    .gm-reports .finance-kpi strong {
+        color: #172b45;
+        font-size: 16px;
+        font-weight: 750;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .gm-reports .finance-kpi small {
+        color: #98a3b1;
+        font-size: 9px;
+    }
+
+    /* KPI tambahan */
+    .gm-reports .report-secondary-kpis {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .gm-reports .report-secondary-kpis article {
+        min-width: 0;
+        gap: 5px;
+        padding: 11px;
+        border: 1px solid #e8edf4;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .gm-reports .report-secondary-kpis span {
+        color: #8794a5;
+        font-size: 9px;
+    }
+
+    .gm-reports .report-secondary-kpis strong {
+        color: #172b45;
+        font-size: 13px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    /* Panel grafik dan rincian */
+    .gm-reports .report-panel {
+        min-width: 0;
+        padding: 13px;
+        border: 1px solid #e8edf4;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .gm-reports .finance-section-heading {
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .gm-reports .finance-section-heading h3 {
+        color: #172b45;
+        font-size: 13px;
+        font-weight: 750;
+    }
+
+    .gm-reports .finance-section-heading p {
+        color: #8a97a8;
+        font-size: 10px;
+        line-height: 1.4;
+    }
+
+    .gm-reports .finance-chart-unit {
+        padding: 4px 6px;
+        border-radius: 7px;
+        background: #edf5ff;
+        color: #2476c7;
+        font-size: 9px;
+    }
+
+    /* Grafik arus kas */
+    .gm-reports .finance-chart-scroll {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .gm-reports .finance-chart {
+        min-width: 420px;
+        height: 155px;
+        gap: 6px;
+    }
+
+    .gm-reports .finance-chart-bars {
+        height: 123px;
+    }
+
+    .gm-reports .finance-chart-group {
+        flex: 1 0 38px;
+    }
+
+    .gm-reports .finance-chart-group small {
+        color: #8a97a8;
+        font-size: 8px;
+    }
+
+    .gm-reports .finance-chart-legend {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+    }
+
+    .gm-reports .report-chart-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    /* Catatan laporan */
+    .gm-reports .report-footnote {
+        margin: 0;
+        color: #929eac;
+        font-size: 9px;
+        line-height: 1.45;
+    }
+}
+
+/* HP kecil */
+@media (max-width: 380px) {
+
+    .gm-reports .report-heading-title h2 {
+        font-size: 19px;
+    }
+
+    .gm-reports .report-filter-panel {
+        padding: 10px;
+    }
+
+    .gm-reports .report-filter-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .gm-reports .report-filter-controls button[type="submit"] {
+        grid-column: 1 / -1;
+    }
+
+    .gm-reports .finance-kpi {
+        padding: 10px;
+    }
+
+    .gm-reports .finance-kpi strong {
+        font-size: 14px;
+    }
+
+    .gm-reports .report-secondary-kpis article {
+        padding: 9px;
+    }
+
+    .gm-reports .report-panel {
+        padding: 11px;
+    }
+}
+
+/* Tombol ikon pada heading Laporan */
+@media (max-width: 700px) {
+    .gm-reports .report-heading-actions {
+        display: flex;
+        width: auto;
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    .gm-reports .report-heading-actions .report-icon-btn {
+        display: inline-flex;
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        flex: 0 0 40px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border-radius: 10px;
+        font-size: 15px;
+    }
+
+    .gm-reports .report-heading-actions .report-icon-btn i {
+        margin: 0;
+        line-height: 1;
+    }
+}
+
+/* Warna label ANALISIS & REKAP */
+.gm-reports .finance-eyebrow {
+    color: #B08A4B !important;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+/* =====================================================
+   POSISI LONCENG NOTIFIKASI - SEMUA MODUL
+===================================================== */
+
+@media (max-width: 700px) {
+    .gm-topbar {
+        position: relative;
+        align-items: flex-start;
+        flex-direction: row;
+        justify-content: space-between;
+    }
+
+    .gm-topbar > div:first-child {
+        min-width: 0;
+        padding-right: 50px;
+    }
+
+    .gm-topbar .gm-user-area {
+        position: absolute;
+        top: 0;
+        right: 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: flex-end;
+        gap: 0;
+        z-index: 20;
+    }
+
+    .gm-topbar #accountLabel,
+    .gm-topbar #logoutButton {
+        display: none;
+    }
+
+    .gm-notification-wrapper {
+        position: relative;
+        display: inline-flex;
+        z-index: 30;
+    }
+
+    .gm-notification-button {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+    }
+}
+
+/* POSISI NOTIFIKASI DI KANAN ATAS SEMUA MODUL */
+@media (max-width: 700px) {
+    .gm-topbar {
+        position: relative;
+        align-items: flex-start;
+        flex-direction: row;
+        justify-content: space-between;
+    }
+
+    .gm-topbar > div:first-child {
+        min-width: 0;
+        padding-right: 48px;
+    }
+
+    .gm-topbar .gm-user-area {
+        position: absolute;
+        top: 0;
+        right: 0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0;
+        z-index: 50;
+    }
+
+    .gm-topbar #accountLabel,
+    .gm-topbar #logoutButton {
+        display: none !important;
+    }
+
+    .gm-notification-wrapper {
+        display: inline-flex;
+        position: relative;
+    }
+
+    .gm-notification-button {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+
+/* =========================================================
+   GM REPORTS - MINIMALIST FINANCE DESIGN
+   Hanya mengubah tampilan modul Laporan
+========================================================= */
+
+.gm-reports {
+    --report-ink: #202d3d;
+    --report-muted: #89919d;
+    --report-line: #e9ebef;
+    --report-accent: #b08a4b;
+
+    display: grid;
+    gap: 22px;
+    color: var(--report-ink);
+}
+
+/* Heading */
+.gm-reports .report-heading {
+    align-items: center;
+    margin-bottom: 0;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--report-line);
+}
+
+.gm-reports .report-heading h2 {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 650;
+    letter-spacing: -.4px;
+}
+
+.gm-reports .report-heading p {
+    margin-top: 5px;
+    color: var(--report-muted);
+    font-size: 12px;
+}
+
+.gm-reports .finance-eyebrow {
+    color: var(--report-accent) !important;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+}
+
+/* Tombol heading */
+.gm-reports .report-heading-actions {
+    gap: 7px;
+}
+
+.gm-reports .report-heading-actions .btn {
+    min-height: 34px;
+    padding: 7px 11px;
+    border-radius: 6px;
+    font-size: 11px;
+    box-shadow: none;
+}
+
+/* Filter periode */
+.gm-reports .report-filter-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 12px 0;
+    border: 0;
+    border-bottom: 1px solid var(--report-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.gm-reports .report-filter-panel strong {
+    color: var(--report-ink);
+    font-size: 12px;
+}
+
+.gm-reports .report-filter-panel small {
+    display: block;
+    margin-top: 4px;
+    color: var(--report-muted);
+    font-size: 10px;
+}
+
+.gm-reports .report-filter-controls {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.gm-reports .report-filter-controls label {
+    color: var(--report-muted);
+    font-size: 10px;
+}
+
+.gm-reports .report-filter-controls input {
+    min-height: 34px;
+    padding: 6px 8px;
+    border: 1px solid var(--report-line);
+    border-radius: 6px;
+    background: #fff;
+    font-size: 11px;
+    box-shadow: none;
+}
+
+.gm-reports .report-filter-controls .btn {
+    min-height: 34px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 10px;
+    box-shadow: none;
+}
+
+/* KPI utama - hilangkan bentuk kartu */
+.gm-reports .report-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: 8px 0 17px;
+    border-bottom: 1px solid var(--report-line);
+}
+
+.gm-reports .finance-kpi {
+    gap: 7px;
+    padding: 8px 18px;
+    border: 0;
+    border-right: 1px solid var(--report-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.gm-reports .finance-kpi:first-child {
+    padding-left: 0;
+}
+
+.gm-reports .finance-kpi:last-child {
+    border-right: 0;
+}
+
+.gm-reports .finance-kpi::before {
+    display: none;
+}
+
+.gm-reports .finance-kpi span {
+    color: var(--report-muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.gm-reports .finance-kpi strong {
+    color: var(--report-ink);
+    font-size: clamp(18px, 1.8vw, 24px);
+    font-weight: 650;
+    letter-spacing: -.5px;
+}
+
+.gm-reports .finance-kpi small {
+    color: var(--report-muted);
+    font-size: 10px;
+}
+
+/* Statistik tambahan */
+.gm-reports .report-secondary-kpis {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0;
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--report-line);
+}
+
+.gm-reports .report-secondary-kpis article {
+    display: grid;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 0;
+    border-right: 1px solid var(--report-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.gm-reports .report-secondary-kpis article:first-child {
+    padding-left: 0;
+}
+
+.gm-reports .report-secondary-kpis article:last-child {
+    border-right: 0;
+}
+
+.gm-reports .report-secondary-kpis span {
+    color: var(--report-muted);
+    font-size: 9px;
+}
+
+.gm-reports .report-secondary-kpis strong {
+    color: var(--report-ink);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+/* Panel grafik dan rincian */
+.gm-reports .report-panel {
+    min-width: 0;
+    margin: 0;
+    padding: 17px 0;
+    border: 0;
+    border-bottom: 1px solid var(--report-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.gm-reports .finance-section-heading {
+    margin-bottom: 14px;
+}
+
+.gm-reports .finance-section-heading h3 {
+    color: var(--report-ink);
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: .1px;
+}
+
+.gm-reports .finance-section-heading p {
+    color: var(--report-muted);
+    font-size: 10px;
+}
+
+/* Breakdown */
+.gm-reports .report-chart-grid {
+    gap: 24px;
+}
+
+/* Tabel */
+.gm-reports .finance-table-wrap {
+    overflow-x: auto;
+    border: 0;
+}
+
+.gm-reports .report-table {
+    border-collapse: collapse;
+    min-width: 780px;
+}
+
+.gm-reports .report-table th {
+    padding: 10px 9px;
+    border-bottom: 1px solid #dfe3e8;
+    background: transparent;
+    color: var(--report-muted);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.gm-reports .report-table td {
+    padding: 11px 9px;
+    border-bottom: 1px solid #eff0f2;
+    color: var(--report-ink);
+    font-size: 11px;
+}
+
+.gm-reports .report-footnote {
+    margin-top: -5px;
+    color: var(--report-muted);
+    font-size: 9px;
+    line-height: 1.7;
+}
+
+/* Pesan laporan */
+.gm-reports .finance-message {
+    margin: 0;
+    font-size: 11px;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 900px) {
+    .gm-reports .report-secondary-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        row-gap: 14px;
+    }
+
+    .gm-reports .report-secondary-kpis article:nth-child(4) {
+        border-right: 0;
+    }
+}
+
+@media (max-width: 700px) {
+    .gm-reports {
+        gap: 14px;
+    }
+
+    .gm-reports .report-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .gm-reports .report-heading-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .gm-reports .report-filter-panel {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .gm-reports .report-filter-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gm-reports .report-filter-controls label {
+        min-width: 0;
+    }
+
+    .gm-reports .report-filter-controls input {
+        width: 100%;
+    }
+
+    .gm-reports .report-filter-controls button[type="submit"] {
+        grid-column: 1 / -1;
+    }
+
+    .gm-reports .report-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 16px;
+    }
+
+    .gm-reports .finance-kpi {
+        padding: 7px 10px;
+        border-right: 0;
+    }
+
+    .gm-reports .finance-kpi:nth-child(odd) {
+        padding-left: 0;
+        border-right: 1px solid var(--report-line);
+    }
+
+    .gm-reports .finance-kpi strong {
+        font-size: 18px;
+    }
+
+    .gm-reports .report-secondary-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 12px;
+    }
+
+    .gm-reports .report-secondary-kpis article {
+        padding: 6px 9px;
+    }
+
+    .gm-reports .report-secondary-kpis article:nth-child(odd) {
+        padding-left: 0;
+        border-right: 1px solid var(--report-line);
+    }
+
+    .gm-reports .report-secondary-kpis article:nth-child(even) {
+        border-right: 0;
+    }
+
+    .gm-reports .report-chart-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .gm-reports .report-panel {
+        padding: 14px 0;
+    }
+
+    .gm-reports .report-table {
+        min-width: 780px;
+    }
+
+    .gm-reports .report-footnote {
+        font-size: 9px;
+    }
+}
+
+@media (max-width: 380px) {
+    .gm-reports .report-heading h2 {
+        font-size: 20px;
+    }
+
+    .gm-reports .finance-kpi strong {
+        font-size: 16px;
+    }
+
+    .gm-reports .report-secondary-kpis strong {
+        font-size: 11px;
+    }
+}
+
+
+/* =========================================================
+   GM REPORTS - FINAL MINIMALIST REFINEMENT
+========================================================= */
+
+.gm-reports {
+    gap: 18px;
+}
+
+/* Statistik tambahan: 4 kolom, tidak lagi 7 kolom rapat */
+.gm-reports .report-secondary-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: 8px 0 16px;
+    border-bottom: 1px solid #e9ebef;
+}
+
+.gm-reports .report-secondary-kpis article {
+    padding: 10px 14px;
+    border: 0;
+    border-right: 1px solid #e9ebef;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.gm-reports .report-secondary-kpis article:nth-child(4n) {
+    border-right: 0;
+}
+
+.gm-reports .report-secondary-kpis article:nth-child(n+5) {
+    border-top: 1px solid #f0f1f3;
+}
+
+.gm-reports .report-secondary-kpis article:first-child,
+.gm-reports .report-secondary-kpis article:nth-child(4n+1) {
+    padding-left: 0;
+}
+
+.gm-reports .report-secondary-kpis span {
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.gm-reports .report-secondary-kpis strong {
+    font-size: 13px;
+}
+
+/* Grafik: lebih pendek saat belum ada data */
+.gm-reports #reportCashflowChart:has(.finance-empty) {
+    min-height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.gm-reports #reportCashflowChart:has(.finance-empty) .finance-empty {
+    margin: 0;
+    padding: 15px 8px;
+    text-align: center;
+    font-size: 11px;
+    color: #89919d;
+}
+
+/* Grafik tetap memiliki ruang saat data tersedia */
+.gm-reports #reportCashflowChart:not(:has(.finance-empty)) {
+    min-height: 145px;
+}
+
+/* Dua bagian breakdown dibuat berdekatan */
+.gm-reports .report-chart-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+}
+
+.gm-reports .report-chart-grid > .report-panel {
+    padding: 16px 22px;
+    border-bottom: 1px solid #e9ebef;
+}
+
+.gm-reports .report-chart-grid > .report-panel:first-child {
+    padding-left: 0;
+    border-right: 1px solid #e9ebef;
+}
+
+.gm-reports .report-chart-grid > .report-panel:last-child {
+    padding-right: 0;
+}
+
+/* Panel rincian transaksi */
+.gm-reports > .report-panel {
+    padding: 17px 0;
+    border-bottom: 1px solid #e9ebef;
+}
+
+/* Tabel lebih bersih */
+.gm-reports .report-table th {
+    background: #f7f8fa;
+    border: 0;
+    border-bottom: 1px solid #e3e6eb;
+}
+
+.gm-reports .report-table td {
+    border-right: 0;
+    border-left: 0;
+    border-top: 0;
+    border-bottom: 1px solid #eff0f2;
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+    .gm-reports {
+        gap: 14px;
+    }
+
+    .gm-reports .report-secondary-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 0;
+    }
+
+    .gm-reports .report-secondary-kpis article {
+        padding: 11px 9px;
+        border-right: 0;
+        border-top: 1px solid #f0f1f3;
+    }
+
+    .gm-reports .report-secondary-kpis article:nth-child(odd) {
+        padding-left: 0;
+        border-right: 1px solid #e9ebef;
+    }
+
+    .gm-reports .report-secondary-kpis article:nth-child(even) {
+        padding-right: 0;
+    }
+
+    .gm-reports .report-secondary-kpis article:first-child,
+    .gm-reports .report-secondary-kpis article:nth-child(2) {
+        border-top: 0;
+    }
+
+    .gm-reports .report-chart-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gm-reports .report-chart-grid > .report-panel,
+    .gm-reports .report-chart-grid > .report-panel:first-child,
+    .gm-reports .report-chart-grid > .report-panel:last-child {
+        padding: 15px 0;
+        border-right: 0;
+        border-bottom: 1px solid #e9ebef;
+    }
+}
+
+@media (max-width: 380px) {
+    .gm-reports .report-secondary-kpis strong {
+        font-size: 12px;
+    }
+
+    .gm-reports .report-secondary-kpis article {
+        padding-top: 9px;
+        padding-bottom: 9px;
     }
 }

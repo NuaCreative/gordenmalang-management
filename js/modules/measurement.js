@@ -1,6 +1,43 @@
 (() => {
     'use strict';
 
+    // =========================================================
+    // IKON (SVG KONSTAN)
+    // =========================================================
+    const svg = (paths, size = 18) =>
+        `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+    const ICON = {
+        ruler: svg('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),
+        clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+        check: svg('<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'),
+        search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 16),
+        plus: svg('<path d="M12 5v14M5 12h14"/>', 16),
+        chevron: svg('<path d="M6 9l6 6 6-6"/>', 16),
+        info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
+        trash: svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>', 16),
+        refresh: svg('<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>', 16),
+        filter: svg('<path d="M3 5h18l-7 8v6l-4 2v-8z"/>', 16),
+        save: svg('<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>', 16)
+    };
+
+    // Kolom lama (sebelum perubahan) yang dijaga agar data lama tidak hilang
+    const LEGACY_ROOM_FIELDS = [
+        'default_fabric_type',
+        'default_fabric_code',
+        'default_fabric_color',
+        'default_rail_type',
+        'default_rail_spec'
+    ];
+
+    const LEGACY_OPENING_FIELDS = [
+        'fabric_type',
+        'fabric_code',
+        'fabric_color',
+        'rail_type',
+        'rail_spec'
+    ];
+
     const Measurement = {
         schedules: [],
         measurements: [],
@@ -8,6 +45,7 @@
         initialized: false,
         loading: false,
         editingMeasurementId: null,
+        schemaReady: false,
 
         getClient() {
             return window.gmSupabase || window.supabaseClient || null;
@@ -67,152 +105,201 @@
             })[value] || value || 'Pekerjaan';
         },
 
+        initials(name) {
+            const words = String(name || '')
+                .replace(/[()]/g, '')
+                .split(/\s+/)
+                .filter(word => word && !/^(kak|bapak|ibu|bu|pak)$/i.test(word));
+
+            if (!words.length) return '?';
+
+            return (words[0][0] + (words[1] ? words[1][0] : '')).toUpperCase();
+        },
+
+        tone(name) {
+            let hash = 0;
+
+            for (const char of String(name || '')) {
+                hash = (hash * 31 + char.charCodeAt(0)) % 997;
+            }
+
+            return hash % 4;
+        },
+
+        // Nilai terbaru dengan cadangan ke kolom lama (data sebelum perubahan)
+        pick(record, newKey, oldKey) {
+            const value = record?.[newKey];
+
+            if (value !== null && value !== undefined && value !== '') return value;
+
+            return oldKey ? record?.[oldKey] ?? '' : '';
+        },
+
         showMessage(message, isError = false) {
             const element = document.getElementById('measurementMessage');
             if (!element) return;
 
             element.textContent = message;
             element.className = isError
-                ? 'measurement-message error'
-                : 'measurement-message success';
+                ? 'msr-message is-error'
+                : 'msr-message is-success';
         },
 
         customerLabel(customer) {
             return `${customer.full_name || ''} — ${customer.phone || customer.whatsapp || 'Tanpa nomor'}`;
         },
 
+        // =====================================================
+        // TAMPILAN UTAMA
+        // =====================================================
         render() {
-            return `
-                <section class="measurement-module">
+            const stat = (cls, icon, label, id) => `
+                <article class="msr-stat ${cls}">
+                    <i class="msr-stat-icon">${icon}</i>
+                    <div>
+                        <span>${label}</span>
+                        <strong id="${id}">—</strong>
+                    </div>
+                </article>
+            `;
 
-                    <div class="measurement-header">
-                        <div>
-                            <p>Catat ukuran per ruangan, lalu tandai selesai dan simpan hasilnya sebagai PDF.</p>
-                        </div>
+            const step = (number, title, text, active) => `
+                <div class="msr-step${active ? ' is-on' : ''}">
+                    <span class="msr-step-no">${number}</span>
+                    <div>
+                        <b>${title}</b>
+                        <small>${text}</small>
+                    </div>
+                </div>
+            `;
+
+            return `
+                <section class="msr measurement-module">
+
+                    <div class="msr-head">
+                        <p>Catat ukuran per ruangan, lalu tandai selesai dan simpan hasilnya sebagai PDF.</p>
 
                         <button type="button"
                                 id="measurementRefresh"
-                                class="measurement-btn secondary">
-                            Muat ulang data
+                                class="msr-btn">
+                            ${ICON.refresh}Muat ulang data
                         </button>
                     </div>
 
-                    <div class="measurement-summary" aria-label="Ringkasan pengukuran">
-                        <article>
-                            <span>Total data ukur</span>
-                            <strong id="measurementTotalCount">—</strong>
-                        </article>
-                        <article>
-                            <span>Menunggu diselesaikan</span>
-                            <strong id="measurementDraftCount">—</strong>
-                        </article>
-                        <article>
-                            <span>Selesai</span>
-                            <strong id="measurementCompletedCount">—</strong>
-                        </article>
+                    <div class="msr-stats" aria-label="Ringkasan pengukuran">
+                        ${stat('', ICON.ruler, 'Total data ukur', 'measurementTotalCount')}
+                        ${stat('is-draft', ICON.clock, 'Menunggu diselesaikan', 'measurementDraftCount')}
+                        ${stat('is-done', ICON.check, 'Selesai', 'measurementCompletedCount')}
                     </div>
 
-                    <div class="measurement-flow" aria-label="Alur pengukuran">
-                        <div>
-                            <span>1</span>
-                            <p><strong>Pilih pelanggan</strong><small>Tentukan jadwal yang sesuai.</small></p>
-                        </div>
-                        <div>
-                            <span>2</span>
-                            <p><strong>Isi ukuran</strong><small>Kelompokkan berdasarkan ruangan.</small></p>
-                        </div>
-                        <div>
-                            <span>3</span>
-                            <p><strong>Simpan hasil</strong><small>Selesaikan dan buat PDF tabel.</small></p>
-                        </div>
+                    <div class="msr-steps" aria-label="Alur pengukuran">
+                        ${step(1, 'Pilih pelanggan', 'Tentukan jadwal yang sesuai.', true)}
+                        <i class="msr-line"></i>
+                        ${step(2, 'Isi ukuran', 'Kelompokkan berdasarkan ruangan.', false)}
+                        <i class="msr-line"></i>
+                        ${step(3, 'Simpan hasil', 'Selesaikan dan buat PDF tabel.', false)}
                     </div>
 
                     <div id="measurementMessage"
-                         class="measurement-message"
+                         class="msr-message"
                          role="status"
                          aria-live="polite"></div>
 
-                    <details class="measurement-customer-details">
-                        <summary>Belum terdaftar? Tambah pelanggan baru</summary>
+                    <!-- TAMBAH PELANGGAN BARU -->
+                    <section class="msr-card" id="measurementCustomerPanel" hidden>
+                        <div class="msr-card-head">
+                            <div>
+                                <h2>Tambah Pelanggan Baru</h2>
+                                <p>Pelanggan yang disimpan langsung bisa dipilih pada form pengukuran.</p>
+                            </div>
+                        </div>
 
-                        <div class="measurement-customer-form-wrap">
-                            <form id="measurementCustomerForm">
-                                <div class="measurement-grid">
-                                    <label>
-                                        Nama Pelanggan *
-                                        <input type="text"
-                                               name="full_name"
-                                               placeholder="Masukkan nama pelanggan"
-                                               maxlength="150"
-                                               required>
-                                    </label>
+                        <form id="measurementCustomerForm">
+                            <div class="msr-grid2">
+                                <label class="msr-f">
+                                    <span>Nama Pelanggan *</span>
+                                    <input type="text"
+                                           name="full_name"
+                                           placeholder="Masukkan nama pelanggan"
+                                           maxlength="150"
+                                           required>
+                                </label>
 
-                                    <label>
-                                        Nomor Telepon / WhatsApp *
-                                        <input type="tel"
-                                               name="phone"
-                                               inputmode="tel"
-                                               placeholder="Contoh: 081234567890"
-                                               required>
-                                    </label>
-                                </div>
+                                <label class="msr-f">
+                                    <span>Nomor Telepon / WhatsApp *</span>
+                                    <input type="tel"
+                                           name="phone"
+                                           inputmode="tel"
+                                           placeholder="Contoh: 081234567890"
+                                           required>
+                                </label>
 
-                                <label>
-                                    Alamat Pelanggan *
+                                <label class="msr-f msr-full">
+                                    <span>Alamat Pelanggan *</span>
                                     <textarea name="address"
                                               rows="3"
                                               placeholder="Masukkan alamat lengkap pelanggan"
                                               required></textarea>
                                 </label>
+                            </div>
 
+                            <div class="msr-actions">
                                 <button type="submit"
                                         id="saveMeasurementCustomer"
-                                        class="measurement-btn primary">
+                                        class="msr-btn primary">
                                     Simpan Pelanggan
                                 </button>
-                            </form>
-                        </div>
-                    </details>
-
-                    <div class="measurement-panel">
-                        <div class="measurement-section-heading measurement-form-heading">
-                            <div>
-                                <span class="measurement-step-label">FORM PENGUKURAN</span>
-                                <h3>Isi Data Pengukuran</h3>
-                                <p>Satu formulir dapat memuat beberapa ruangan dan bukaan.</p>
                             </div>
-                        </div>
+                        </form>
+                    </section>
 
+                    <!-- FORM PENGUKURAN -->
+                    <section class="msr-card">
                         <form id="measurementForm">
 
-                            <div class="measurement-grid">
-                                <label>
-                                    Pilih Pelanggan *
-                                    <input type="text"
-                                           id="measurementCustomerSearch"
-                                           name="customer_search"
-                                           list="measurementCustomerOptions"
-                                           placeholder="Ketik nama atau nomor telepon..."
-                                           autocomplete="off"
-                                           required>
+                            <!-- 1. DATA PENGUKURAN -->
+                            <div class="msr-section-head">
+                                <span class="msr-num">1</span>
+                                <div class="msr-section-title">
+                                    <h3 class="msr-form-title">Data Pengukuran</h3>
+                                    <p>Pilih pelanggan dan tentukan metode.</p>
+                                </div>
+                                <button type="button" class="msr-link" data-action="msr-toggle-customer">
+                                    ${ICON.plus}Pelanggan belum ada? Tambah baru
+                                </button>
+                            </div>
+
+                            <div class="msr-grid2">
+                                <label class="msr-f">
+                                    <span>Pilih Pelanggan *</span>
+                                    <div class="msr-input-icon">
+                                        ${ICON.search}
+                                        <input type="text"
+                                               id="measurementCustomerSearch"
+                                               name="customer_search"
+                                               list="measurementCustomerOptions"
+                                               placeholder="Ketik nama atau nomor telepon..."
+                                               autocomplete="off"
+                                               required>
+                                    </div>
 
                                     <datalist id="measurementCustomerOptions"></datalist>
 
-                                    <small>
+                                    <small class="msr-hint">
                                         Ketik nama atau nomor, lalu pilih hasil pelanggan yang sesuai.
                                     </small>
                                 </label>
 
-                                <label>
-                                    Tanggal Pengukuran *
+                                <label class="msr-f">
+                                    <span>Tanggal Pengukuran *</span>
                                     <input type="date"
                                            name="measured_at"
                                            value="${this.today()}"
                                            required>
                                 </label>
 
-                                <label>
-                                    Metode Pengukuran *
+                                <label class="msr-f msr-full">
+                                    <span>Metode Pengukuran *</span>
                                     <select name="measurement_category" required>
                                         <option value="visit">Visit (Kunjungan ke lokasi)</option>
                                         <option value="online">Online (Pengukuran online)</option>
@@ -220,110 +307,139 @@
                                 </label>
                             </div>
 
-                            <div id="measurementCustomerInfo"
-                                 class="measurement-customer-info">
-                                Pilih pelanggan untuk melihat informasi jadwalnya.
+                            <div id="measurementCustomerInfo" class="msr-info">
+                                <i class="msr-info-icon">${ICON.info}</i>
+                                <div class="msr-info-body">Pilih pelanggan untuk melihat informasi jadwalnya.</div>
                             </div>
 
-                            <div class="measurement-divider"></div>
+                            <div class="msr-divider"></div>
 
-                            <div class="measurement-section-heading">
-                                <div>
-                                    <span class="measurement-step-label">TAHAP 2</span>
+                            <!-- 2. RUANGAN DAN UKURAN -->
+                            <div class="msr-section-head">
+                                <span class="msr-num">2</span>
+                                <div class="msr-section-title">
                                     <h3>Ruangan dan Ukuran</h3>
                                     <p>Tambahkan satu kartu per ruangan, lalu isi setiap jendela atau pintu.</p>
                                 </div>
-
                                 <button type="button"
                                         id="addMeasurementRoom"
-                                        class="measurement-btn secondary">
-                                    + Tambah Ruangan
+                                        class="msr-btn sm">
+                                    ${ICON.plus}Tambah Ruangan
                                 </button>
                             </div>
 
-                            <div id="measurementRooms"></div>
+                            <div id="measurementRooms" class="msr-rooms"></div>
 
-                            <label>
-                                Catatan Umum
-                                <textarea name="general_notes"
-                                          rows="2"
-                                          placeholder="Catatan tambahan (opsional)"></textarea>
-                            </label>
-
-                            <div class="measurement-form-actions">
-                                <button type="submit"
-                                        id="saveMeasurement"
-                                        class="measurement-btn primary">
-                                    Simpan sebagai Draf
-                                </button>
-
+                            <div class="msr-actions msr-save-actions">
                                 <button type="button"
                                         id="cancelMeasurementEdit"
-                                        class="measurement-btn secondary"
+                                        class="msr-btn"
                                         hidden>
                                     Batal Edit
                                 </button>
+
+                                <button type="submit"
+                                        id="draftMeasurement"
+                                        class="msr-btn msr-draft-btn"
+                                        data-save-status="draft">
+                                    ${ICON.save}Simpan Draft
+                                </button>
+
+                                <button type="submit"
+                                        id="saveMeasurement"
+                                        class="msr-btn primary"
+                                        data-save-status="completed">
+                                    ${ICON.save}Simpan
+                                </button>
                             </div>
                         </form>
-                    </div>
+                    </section>
 
-                    <div class="measurement-panel">
-                        <div class="measurement-section-heading">
+                    <!-- RIWAYAT -->
+                    <section class="msr-card">
+                        <div class="msr-card-head">
                             <div>
-                                <h3>Riwayat Pengukuran</h3>
+                                <h2>Riwayat Pengukuran</h2>
                                 <p>Tampilkan, edit, dan cetak data pengukuran yang sudah tersimpan.</p>
                             </div>
                         </div>
 
-                        <div class="measurement-history-toolbar">
-                            <input type="search"
-                                   id="measurementHistorySearch"
-                                   placeholder="Cari nomor, pelanggan, atau jadwal..."
-                                   aria-label="Cari data pengukuran">
+                        <div class="msr-toolbar">
+                            <label class="msr-search">
+                                ${ICON.search}
+                                <input type="search"
+                                       id="measurementHistorySearch"
+                                       placeholder="Cari nomor, pelanggan, atau jadwal..."
+                                       aria-label="Cari data pengukuran">
+                            </label>
 
-                            <select id="measurementCategoryFilter"
-                                    aria-label="Filter metode pengukuran">
-                                <option value="all">Semua metode</option>
-                                <option value="visit">Visit</option>
-                                <option value="online">Online</option>
-                            </select>
-
-                            <select id="measurementStatusFilter"
-                                    aria-label="Filter status pengukuran">
-                                <option value="all">Semua status</option>
-                                <option value="draft">Draf</option>
-                                <option value="completed">Selesai</option>
-                                <option value="cancelled">Dibatalkan</option>
-                            </select>
+                            <button type="button"
+                                    class="msr-filter-btn"
+                                    data-action="msr-filter-toggle"
+                                    aria-expanded="false"
+                                    aria-controls="measurementFilterPanel">
+                                ${ICON.filter}
+                                <span>Filter</span>
+                                <b class="msr-badge" hidden></b>
+                            </button>
                         </div>
 
-                        <div class="measurement-table-wrap">
-                            <table class="measurement-table">
+                        <div class="msr-filter-panel" id="measurementFilterPanel" hidden>
+                            <label class="msr-f">
+                                <span>Metode</span>
+                                <select id="measurementCategoryFilter"
+                                        aria-label="Filter metode pengukuran">
+                                    <option value="all">Semua metode</option>
+                                    <option value="visit">Visit</option>
+                                    <option value="online">Online</option>
+                                </select>
+                            </label>
+
+                            <label class="msr-f">
+                                <span>Status</span>
+                                <select id="measurementStatusFilter"
+                                        aria-label="Filter status pengukuran">
+                                    <option value="all">Semua status</option>
+                                    <option value="draft">Draf</option>
+                                    <option value="completed">Selesai</option>
+                                    <option value="cancelled">Dibatalkan</option>
+                                </select>
+                            </label>
+
+                            <button type="button" class="msr-reset" data-action="msr-filter-reset">
+                                Atur ulang
+                            </button>
+                        </div>
+
+                        <div class="msr-table-wrap">
+                            <table class="msr-table">
                                 <thead>
                                     <tr>
                                         <th>Nomor</th>
-                                        <th>Tanggal</th>
                                         <th>Pelanggan</th>
                                         <th>Jadwal</th>
                                         <th>Metode</th>
                                         <th>Status</th>
-                                        <th>Aksi</th>
+                                        <th class="msr-right">Aksi</th>
                                     </tr>
                                 </thead>
 
                                 <tbody id="measurementTableBody">
                                     <tr>
-                                        <td colspan="7">Memuat data...</td>
+                                        <td colspan="6">Memuat data...</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
-                    </div>
+                    </section>
 
                 </section>
             `;
         },
 
+        // =====================================================
+        // INISIALISASI
+        // =====================================================
         async init() {
             const client = this.getClient();
 
@@ -417,8 +533,35 @@
             }
         },
 
+        // Pastikan kolom baru (Kode Gorden, Kode Vitrase, Rel) sudah ada
+        // sebelum ada data yang diubah atau dihapus.
+        async checkSchema(client) {
+            if (this.schemaReady) return true;
+
+            const [rooms, openings] = await Promise.all([
+                client.from('measurement_rooms')
+                    .select('default_curtain_code,default_vitrase_code,default_rail')
+                    .limit(1),
+
+                client.from('measurement_openings')
+                    .select('curtain_code,vitrase_code,rail')
+                    .limit(1)
+            ]);
+
+            if (rooms.error || openings.error) {
+                console.warn('Kolom baru belum tersedia:', rooms.error || openings.error);
+                return false;
+            }
+
+            this.schemaReady = true;
+            return true;
+        },
+
+        // =====================================================
+        // EVENT
+        // =====================================================
         bindEvents() {
-            const root = document.querySelector('.measurement-module');
+            const root = document.querySelector('.msr');
 
             if (!root || root.dataset.eventsBound === 'true') return;
 
@@ -444,6 +587,42 @@
                     return;
                 }
 
+                if (button.dataset.action === 'msr-toggle-customer') {
+                    const panel = document.getElementById('measurementCustomerPanel');
+
+                    if (panel) {
+                        panel.hidden = !panel.hidden;
+
+                        if (!panel.hidden) {
+                            panel.querySelector('input')?.focus();
+                        }
+                    }
+                    return;
+                }
+
+                if (button.dataset.action === 'msr-filter-toggle') {
+                    const panel = document.getElementById('measurementFilterPanel');
+
+                    if (panel) {
+                        panel.hidden = !panel.hidden;
+                        button.setAttribute('aria-expanded', String(!panel.hidden));
+                        button.classList.toggle('is-open', !panel.hidden);
+                    }
+                    return;
+                }
+
+                if (button.dataset.action === 'msr-filter-reset') {
+                    const category = document.getElementById('measurementCategoryFilter');
+                    const status = document.getElementById('measurementStatusFilter');
+
+                    if (category) category.value = 'all';
+                    if (status) status.value = 'all';
+
+                    this.updateFilterBadge();
+                    this.renderTable();
+                    return;
+                }
+
                 if (button.dataset.action === 'measurement-edit') {
                     this.editMeasurement(button.dataset.measurementId);
                     return;
@@ -465,18 +644,20 @@
                 }
 
                 if (button.dataset.action === 'remove-room') {
-                    button.closest('.measurement-room')?.remove();
+                    button.closest('.msr-room')?.remove();
+                    this.renumber();
                     return;
                 }
 
                 if (button.dataset.action === 'add-opening') {
-                    const room = button.closest('.measurement-room');
+                    const room = button.closest('.msr-room');
                     if (room) this.addOpening(room);
                     return;
                 }
 
                 if (button.dataset.action === 'remove-opening') {
-                    button.closest('.measurement-opening')?.remove();
+                    button.closest('.msr-opening')?.remove();
+                    this.renumber();
                 }
             });
 
@@ -499,17 +680,16 @@
                     event.target.id === 'measurementStatusFilter' ||
                     event.target.id === 'measurementCategoryFilter'
                 ) {
+                    this.updateFilterBadge();
                     this.renderTable();
                 }
 
-                const checkbox = event.target.closest('[name="use_room_defaults"]');
+                const opening = event.target.closest('.msr-opening');
+                if (!opening || !root.contains(opening)) return;
 
-                if (!checkbox || !root.contains(checkbox)) return;
-
-                const opening = checkbox.closest('.measurement-opening');
-                const customFields = opening?.querySelector('.opening-custom-fields');
-
-                if (customFields) customFields.hidden = checkbox.checked;
+                if (event.target.matches('[name="product_type"]')) {
+                    this.updateProductCodeFields(opening);
+                }
             });
 
             root.addEventListener('submit', event => {
@@ -520,6 +700,36 @@
                 if (event.target.id === 'measurementCustomerForm') {
                     this.saveCustomer(event);
                 }
+            });
+        },
+
+        updateFilterBadge() {
+            const badge = document.querySelector(
+                '[data-action="msr-filter-toggle"] .msr-badge'
+            );
+            const button = document.querySelector('[data-action="msr-filter-toggle"]');
+
+            if (!badge) return;
+
+            const active = [
+                document.getElementById('measurementCategoryFilter')?.value,
+                document.getElementById('measurementStatusFilter')?.value
+            ].filter(value => value && value !== 'all').length;
+
+            badge.textContent = String(active);
+            badge.hidden = active === 0;
+            button?.classList.toggle('has-filter', active > 0);
+        },
+
+        renumber() {
+            document.querySelectorAll('#measurementRooms .msr-room').forEach((room, roomIndex) => {
+                const roomTitle = room.querySelector('.msr-room-title');
+                if (roomTitle) roomTitle.textContent = 'Ruangan ' + (roomIndex + 1);
+
+                room.querySelectorAll('.msr-opening').forEach((opening, openingIndex) => {
+                    const title = opening.querySelector('.msr-opening-title');
+                    if (title) title.textContent = 'Detail Ukuran ' + (openingIndex + 1);
+                });
             });
         },
 
@@ -554,19 +764,32 @@
             const info = document.getElementById('measurementCustomerInfo');
             if (!info) return;
 
+            const show = (...content) => {
+                const icon = document.createElement('i');
+                icon.className = 'msr-info-icon';
+                icon.innerHTML = ICON.info;
+
+                const body = document.createElement('div');
+                body.className = 'msr-info-body';
+                body.append(...content.map(item =>
+                    typeof item === 'string' ? document.createTextNode(item) : item
+                ));
+
+                info.replaceChildren(icon, body);
+            };
+
             const input = document.getElementById('measurementCustomerSearch');
             const value = input?.value.trim() || '';
 
             if (!value) {
-                info.textContent = 'Pilih pelanggan untuk melihat informasi jadwalnya.';
+                show('Pilih pelanggan untuk melihat informasi jadwalnya.');
                 return;
             }
 
             const customer = this.getSelectedCustomer();
 
             if (!customer) {
-                info.textContent =
-                    'Pelanggan belum cocok dengan data yang tersimpan. Pilih salah satu saran yang muncul.';
+                show('Pelanggan belum cocok dengan data yang tersimpan. Pilih salah satu saran yang muncul.');
                 return;
             }
 
@@ -580,8 +803,7 @@
                 );
 
             if (!schedules.length) {
-                info.textContent =
-                    `${customer.full_name} dipilih. Belum ada jadwal aktif; jadwal pengukuran akan dibuat otomatis saat draf disimpan.`;
+                show(`${customer.full_name} dipilih. Belum ada jadwal aktif; jadwal pengukuran akan dibuat otomatis saat draf disimpan.`);
                 return;
             }
 
@@ -601,7 +823,7 @@
                 `${customer.full_name} · ${customer.phone || customer.whatsapp || 'Nomor tidak tersedia'} dipilih. Tentukan jadwal yang terkait:`;
 
             const label = document.createElement('label');
-            label.className = 'measurement-schedule-label';
+            label.className = 'msr-schedule-label';
             label.textContent = 'Jadwal kerja';
 
             const select = document.createElement('select');
@@ -627,82 +849,55 @@
             });
 
             label.appendChild(select);
-            info.replaceChildren(summary, label);
+
+            const wrap = document.createElement('div');
+            wrap.append(summary, label);
+
+            show(wrap);
         },
 
+        // =====================================================
+        // RUANGAN DAN BUKAAN
+        // =====================================================
         addRoom() {
             const container = document.getElementById('measurementRooms');
             if (!container) return;
 
             const room = document.createElement('div');
-            room.className = 'measurement-room';
+            room.className = 'msr-room';
 
             room.innerHTML = `
-                <div class="measurement-section-heading">
-                    <h4>Ruangan</h4>
+                <div class="msr-room-head">
+                    <b class="msr-room-title">Ruangan</b>
                     <button type="button"
-                            class="measurement-btn text-btn"
+                            class="msr-del"
                             data-action="remove-room">
-                        Hapus
+                        ${ICON.trash}Hapus
                     </button>
                 </div>
 
-                <label>
-                    Nama Ruangan *
+                <label class="msr-f">
+                    <span>Nama Ruangan *</span>
                     <input type="text"
                            name="room_name"
                            placeholder="Contoh: Ruang Tamu"
                            required>
                 </label>
 
-                <div class="measurement-section-heading">
+                <div class="msr-open-head">
                     <div>
-                        <h4>Ukuran Jendela / Pintu</h4>
-                        <p>Masukkan ukuran dalam sentimeter.</p>
+                        <b>Ukuran Jendela / Pintu</b>
+                        <small>Masukkan ukuran dalam sentimeter.</small>
                     </div>
 
                     <button type="button"
-                            class="measurement-btn secondary small"
+                            class="msr-btn sm"
                             data-action="add-opening">
-                        + Tambah Ukuran
+                        ${ICON.plus}Tambah Ukuran
                     </button>
                 </div>
 
-                <div class="measurement-openings"></div>
-
-                <details class="measurement-extra">
-                    <summary>Detail Tambahan Kain dan Rel</summary>
-
-                    <div class="measurement-extra-content">
-                        <div class="measurement-grid">
-                            <label>Jenis Kain
-                                <input name="default_fabric_type" placeholder="Contoh: Blackout">
-                            </label>
-
-                            <label>Kode Kain
-                                <input name="default_fabric_code" placeholder="Contoh: BO-001">
-                            </label>
-
-                            <label>Warna Kain
-                                <input name="default_fabric_color" placeholder="Contoh: Cream">
-                            </label>
-
-                            <label>Jenis Rel
-                                <input name="default_rail_type" placeholder="Contoh: Aluminium">
-                            </label>
-
-                            <label>Spesifikasi Rel
-                                <input name="default_rail_spec" placeholder="Contoh: Double track">
-                            </label>
-                        </div>
-
-                        <label>Catatan Ruangan
-                            <textarea name="room_notes"
-                                      rows="2"
-                                      placeholder="Catatan opsional"></textarea>
-                        </label>
-                    </div>
-                </details>
+                <div class="msr-openings"></div>
             `;
 
             container.appendChild(room);
@@ -710,30 +905,32 @@
         },
 
         addOpening(room) {
-            const container = room?.querySelector('.measurement-openings');
+            const container = room?.querySelector('.msr-openings');
             if (!container) return;
 
             const opening = document.createElement('div');
-            opening.className = 'measurement-opening';
+            opening.className = 'msr-opening';
 
             opening.innerHTML = `
-                <div class="measurement-section-heading">
-                    <strong>Detail Ukuran</strong>
+                <div class="msr-room-head">
+                    <b class="msr-opening-title">Detail Ukuran</b>
                     <button type="button"
-                            class="measurement-btn text-btn"
+                            class="msr-del"
                             data-action="remove-opening">
-                        Hapus
+                        ${ICON.trash}Hapus
                     </button>
                 </div>
 
-                <label>Nama Jendela / Pintu *
+                <label class="msr-f">
+                    <span>Nama Jendela / Pintu *</span>
                     <input name="opening_name"
                            placeholder="Contoh: Jendela kiri"
                            required>
                 </label>
 
-                <div class="measurement-grid">
-                    <label>Jenis Bukaan
+                <div class="msr-grid2">
+                    <label class="msr-f">
+                        <span>Jenis Bukaan</span>
                         <select name="opening_type">
                             <option value="window">Jendela</option>
                             <option value="door">Pintu</option>
@@ -741,35 +938,49 @@
                         </select>
                     </label>
 
-                    <label>Jenis Produk
+                    <label class="msr-f">
+                        <span>Jenis Produk</span>
                         <select name="product_type">
                             <option value="Gorden">Gorden</option>
                             <option value="Vitrase">Vitrase</option>
                             <option value="Blinds">Blinds</option>
                             <option value="Gorden + Vitrase">Gorden + Vitrase</option>
+                            <option value="Spending Gorden">Spending Gorden</option>
+                            <option value="Spending Vitrase">Spending Vitrase</option>
                             <option value="Lainnya">Lainnya</option>
                         </select>
                     </label>
+                </div>
 
-                    <label>Lebar (cm) *
-                        <input type="number"
-                               name="width_cm"
-                               min="0.01"
-                               step="0.01"
-                               placeholder="Contoh: 200"
-                               required>
+                <div class="msr-grid3">
+                    <label class="msr-f">
+                        <span>Lebar (cm) *</span>
+                        <div class="msr-unit">
+                            <input type="number"
+                                   name="width_cm"
+                                   min="0.01"
+                                   step="0.01"
+                                   placeholder="Contoh: 200"
+                                   required>
+                            <i>cm</i>
+                        </div>
                     </label>
 
-                    <label>Tinggi (cm) *
-                        <input type="number"
-                               name="height_cm"
-                               min="0.01"
-                               step="0.01"
-                               placeholder="Contoh: 250"
-                               required>
+                    <label class="msr-f">
+                        <span>Tinggi (cm) *</span>
+                        <div class="msr-unit">
+                            <input type="number"
+                                   name="height_cm"
+                                   min="0.01"
+                                   step="0.01"
+                                   placeholder="Contoh: 250"
+                                   required>
+                            <i>cm</i>
+                        </div>
                     </label>
 
-                    <label>Jumlah
+                    <label class="msr-f">
+                        <span>Jumlah</span>
                         <input type="number"
                                name="quantity"
                                min="1"
@@ -779,26 +990,39 @@
                     </label>
                 </div>
 
-                <details class="measurement-extra">
-                    <summary>Detail Khusus Ukuran</summary>
+                <details class="msr-more">
+                    <summary>Detail Tambahan Kain dan Rel ${ICON.chevron}</summary>
 
-                    <div class="measurement-extra-content">
-                        <label class="measurement-checkbox">
-                            <input type="checkbox"
-                                   name="use_room_defaults"
-                                   checked>
-                            Gunakan kain dan rel default ruangan
-                        </label>
+                    <div class="msr-more-body">
+<div class="msr-grid2 msr-product-codes">
+                            <label class="msr-f" data-code-field="curtain">
+                                <span>Kode Gorden</span>
+                                <input name="curtain_code" placeholder="Contoh: BO-001">
+                            </label>
 
-                        <div class="measurement-grid opening-custom-fields" hidden>
-                            <label>Jenis Kain <input name="fabric_type"></label>
-                            <label>Kode Kain <input name="fabric_code"></label>
-                            <label>Warna Kain <input name="fabric_color"></label>
-                            <label>Jenis Rel <input name="rail_type"></label>
-                            <label>Spesifikasi Rel <input name="rail_spec"></label>
+                            <label class="msr-f" data-code-field="vitrase">
+                                <span>Kode Vitrase</span>
+                                <input name="vitrase_code" placeholder="Contoh: VT-001">
+                            </label>
+
+                            <label class="msr-f" data-code-field="blinds">
+                                <span>Kode Blinds</span>
+                                <input name="blinds_code" placeholder="Masukkan kode blinds">
+                            </label>
+
+                            <label class="msr-f" data-code-field="other">
+                                <span>Kode Produk Manual</span>
+                                <input name="product_code" placeholder="Masukkan kode produk">
+                            </label>
                         </div>
 
-                        <label>Catatan Pemasangan
+                        <label class="msr-f">
+                            <span>Rel</span>
+                            <input name="rail" placeholder="Contoh: Aluminium double track">
+                        </label>
+
+                        <label class="msr-f">
+                            <span>Tambahan</span>
                             <textarea name="installation_notes"
                                       rows="2"
                                       placeholder="Contoh: Rel dipasang ke plafon"></textarea>
@@ -808,8 +1032,33 @@
             `;
 
             container.appendChild(opening);
+            this.updateProductCodeFields(opening);
+            this.renumber();
         },
 
+        updateProductCodeFields(opening) {
+            if (!opening) return;
+
+            const product = String(
+                opening.querySelector('[name="product_type"]')?.value || 'Gorden'
+            ).trim().toLowerCase();
+
+            const show = {
+                curtain: ['gorden', 'gorden + vitrase', 'spending gorden'].includes(product),
+                vitrase: ['vitrase', 'gorden + vitrase', 'spending vitrase'].includes(product),
+                blinds: product === 'blinds',
+                other: product === 'lainnya'
+            };
+
+            Object.entries(show).forEach(([key, visible]) => {
+                const field = opening.querySelector(`[data-code-field="${key}"]`);
+                if (field) field.hidden = !visible;
+            });
+        },
+
+        // =====================================================
+        // PELANGGAN BARU
+        // =====================================================
         async saveCustomer(event) {
             event.preventDefault();
 
@@ -849,7 +1098,7 @@
 
                 if (existing) {
                     this.showMessage(
-                        `Nomor ${phone} sudah terdaftar atas nama ${existing.full_name}. Pilih pelanggan tersebut pada kolom Cari Nama Pelanggan.`,
+                        `Nomor ${phone} sudah terdaftar atas nama ${existing.full_name}. Pilih pelanggan tersebut pada kolom Pilih Pelanggan.`,
                         true
                     );
                     return;
@@ -901,8 +1150,11 @@
                 this.updateCustomerInfo();
                 form.reset();
 
+                const panel = document.getElementById('measurementCustomerPanel');
+                if (panel) panel.hidden = true;
+
                 this.showMessage(
-                    'Pelanggan berhasil disimpan dan sudah tersedia pada kolom Cari Nama Pelanggan.'
+                    'Pelanggan berhasil disimpan dan sudah dipilih pada form pengukuran.'
                 );
 
             } catch (error) {
@@ -919,6 +1171,9 @@
             }
         },
 
+        // =====================================================
+        // EDIT
+        // =====================================================
         async editMeasurement(measurementId) {
             const client = this.getClient();
             if (!client || !measurementId) return;
@@ -1006,13 +1261,18 @@
 
                     const roomElement = roomsContainer.lastElementChild;
 
+                    // Simpan kolom lama agar tidak hilang saat disimpan ulang.
+                    roomElement.dataset.legacy = JSON.stringify(
+                        Object.fromEntries(
+                            LEGACY_ROOM_FIELDS.map(key => [key, roomData[key] ?? null])
+                        )
+                    );
+
                     const roomFields = {
                         room_name: roomData.room_name,
-                        default_fabric_type: roomData.default_fabric_type,
-                        default_fabric_code: roomData.default_fabric_code,
-                        default_fabric_color: roomData.default_fabric_color,
-                        default_rail_type: roomData.default_rail_type,
-                        default_rail_spec: roomData.default_rail_spec,
+                        default_curtain_code: this.pick(roomData, 'default_curtain_code', 'default_fabric_code'),
+                        default_vitrase_code: this.pick(roomData, 'default_vitrase_code'),
+                        default_rail: this.pick(roomData, 'default_rail', 'default_rail_type'),
                         room_notes: roomData.notes
                     };
 
@@ -1021,7 +1281,7 @@
                         if (field) field.value = value || '';
                     });
 
-                    const openingContainer = roomElement.querySelector('.measurement-openings');
+                    const openingContainer = roomElement.querySelector('.msr-openings');
                     openingContainer.innerHTML = '';
 
                     openings
@@ -1031,6 +1291,12 @@
 
                             const openingElement = openingContainer.lastElementChild;
 
+                            openingElement.dataset.legacy = JSON.stringify(
+                                Object.fromEntries(
+                                    LEGACY_OPENING_FIELDS.map(key => [key, openingData[key] ?? null])
+                                )
+                            );
+
                             const openingFields = {
                                 opening_name: openingData.opening_name,
                                 opening_type: openingData.opening_type,
@@ -1038,11 +1304,11 @@
                                 width_cm: openingData.width_cm,
                                 height_cm: openingData.height_cm,
                                 quantity: openingData.quantity,
-                                fabric_type: openingData.fabric_type,
-                                fabric_code: openingData.fabric_code,
-                                fabric_color: openingData.fabric_color,
-                                rail_type: openingData.rail_type,
-                                rail_spec: openingData.rail_spec,
+                                curtain_code: this.pick(openingData, 'curtain_code', 'fabric_code'),
+                                vitrase_code: this.pick(openingData, 'vitrase_code'),
+                                blinds_code: this.pick(openingData, 'blinds_code'),
+                                product_code: this.pick(openingData, 'product_code'),
+                                rail: this.pick(openingData, 'rail', 'rail_type'),
                                 installation_notes: openingData.installation_notes
                             };
 
@@ -1050,30 +1316,18 @@
                                 const field = openingElement.querySelector(`[name="${name}"]`);
                                 if (field) field.value = value ?? '';
                             });
-
-                            const checkbox = openingElement.querySelector('[name="use_room_defaults"]');
-
-                            if (checkbox) {
-                                checkbox.checked = openingData.use_room_defaults !== false;
-                            }
-
-                            const customFields = openingElement.querySelector('.opening-custom-fields');
-
-                            if (customFields) {
-                                customFields.hidden = openingData.use_room_defaults !== false;
-                            }
+                            this.updateProductCodeFields(openingElement);
                         });
                 });
 
                 if (!rooms?.length) this.addRoom();
 
-                const saveButton = document.getElementById('saveMeasurement');
-                if (saveButton) saveButton.textContent = 'Simpan Perubahan';
+                this.renumber();
 
                 const cancelButton = document.getElementById('cancelMeasurementEdit');
                 if (cancelButton) cancelButton.hidden = false;
 
-                const heading = document.querySelector('.measurement-form-heading h3');
+                const heading = document.querySelector('.msr-form-title');
                 if (heading) heading.textContent = 'Edit Data Pengukuran';
 
                 this.showMessage(
@@ -1105,14 +1359,11 @@
 
             this.addRoom();
 
-            const saveButton = document.getElementById('saveMeasurement');
-            if (saveButton) saveButton.textContent = 'Simpan sebagai Draf';
-
             const cancelButton = document.getElementById('cancelMeasurementEdit');
             if (cancelButton) cancelButton.hidden = true;
 
-            const heading = document.querySelector('.measurement-form-heading h3');
-            if (heading) heading.textContent = 'Isi Data Pengukuran';
+            const heading = document.querySelector('.msr-form-title');
+            if (heading) heading.textContent = 'Data Pengukuran';
 
             const dateInput = form?.querySelector('[name="measured_at"]');
             if (dateInput) dateInput.value = this.today();
@@ -1121,12 +1372,17 @@
             this.showMessage('Mode edit dibatalkan. Data sebelumnya tidak berubah.');
         },
 
+        // =====================================================
+        // SIMPAN
+        // =====================================================
         async save(event) {
             event.preventDefault();
 
             const client = this.getClient();
             const form = event.target;
-            const button = document.getElementById('saveMeasurement');
+            const button = event.submitter || document.getElementById('saveMeasurement');
+            const saveButtons = [...document.querySelectorAll('#saveMeasurement, #draftMeasurement')];
+            const targetStatus = button?.dataset.saveStatus === 'draft' ? 'draft' : 'completed';
 
             if (!client) {
                 this.showMessage('Supabase tidak ditemukan.', true);
@@ -1154,7 +1410,7 @@
                 return;
             }
 
-            const roomElements = [...form.querySelectorAll('.measurement-room')];
+            const roomElements = [...form.querySelectorAll('.msr-room')];
 
             if (!roomElements.length) {
                 this.showMessage('Tambahkan minimal satu ruangan.', true);
@@ -1167,7 +1423,7 @@
                     return;
                 }
 
-                const openings = [...room.querySelectorAll('.measurement-opening')];
+                const openings = [...room.querySelectorAll('.msr-opening')];
 
                 if (!openings.length) {
                     this.showMessage('Setiap ruangan harus memiliki minimal satu ukuran.', true);
@@ -1208,12 +1464,24 @@
                 return;
             }
 
-            button.disabled = true;
-            button.textContent = editing ? 'Menyimpan Perubahan...' : 'Menyimpan...';
+            saveButtons.forEach(item => { item.disabled = true; });
+            if (button) button.dataset.originalText = button.textContent.trim();
+            if (button) button.textContent = editing ? 'Menyimpan Perubahan...' : 'Menyimpan...';
 
             let measurementId = null;
 
             try {
+                // Pastikan kolom baru tersedia SEBELUM ada data yang diubah.
+                const schemaOk = await this.checkSchema(client);
+
+                if (!schemaOk) {
+                    throw new Error(
+                        'Kolom baru (Kode Gorden, Kode Vitrase, Rel) belum tersedia di Supabase. ' +
+                        'Jalankan file SQL migrasi di Supabase SQL Editor, lalu coba lagi. ' +
+                        'Tidak ada data yang diubah.'
+                    );
+                }
+
                 const customerSchedules = this.schedules.filter(schedule =>
                     String(schedule.customer_id) === String(customer.id) &&
                     String(schedule.status || '').toLowerCase() !== 'cancelled'
@@ -1283,10 +1551,9 @@
 
                     measurement_category: category,
 
-                    status: existingMeasurement?.status || 'draft',
+                    status: targetStatus,
 
-                    general_notes:
-                        String(formData.get('general_notes') || '').trim() || null
+                    general_notes: null
                 };
 
                 let measurement;
@@ -1354,14 +1621,21 @@
                             roomElement.querySelector(`[name="${name}"]`)?.value || ''
                         ).trim();
 
+                    let legacyRoom = {};
+
+                    try {
+                        legacyRoom = JSON.parse(roomElement.dataset.legacy || '{}');
+                    } catch (error) {
+                        legacyRoom = {};
+                    }
+
                     const roomRecord = {
+                        ...legacyRoom,
                         measurement_id: measurementId,
                         room_name: roomValue('room_name'),
-                        default_fabric_type: roomValue('default_fabric_type') || null,
-                        default_fabric_code: roomValue('default_fabric_code') || null,
-                        default_fabric_color: roomValue('default_fabric_color') || null,
-                        default_rail_type: roomValue('default_rail_type') || null,
-                        default_rail_spec: roomValue('default_rail_spec') || null,
+                        default_curtain_code: roomValue('default_curtain_code') || legacyRoom.default_curtain_code || null,
+                        default_vitrase_code: roomValue('default_vitrase_code') || legacyRoom.default_vitrase_code || null,
+                        default_rail: roomValue('default_rail') || legacyRoom.default_rail || null,
                         notes: roomValue('room_notes') || null
                     };
 
@@ -1374,7 +1648,7 @@
                     if (roomError) throw roomError;
 
                     const openings = [
-                        ...roomElement.querySelectorAll('.measurement-opening')
+                        ...roomElement.querySelectorAll('.msr-opening')
                     ];
 
                     for (const openingElement of openings) {
@@ -1383,11 +1657,16 @@
                                 openingElement.querySelector(`[name="${name}"]`)?.value || ''
                             ).trim();
 
-                        const useDefaults = openingElement.querySelector(
-                            '[name="use_room_defaults"]'
-                        )?.checked ?? true;
+                        let legacyOpening = {};
+
+                        try {
+                            legacyOpening = JSON.parse(openingElement.dataset.legacy || '{}');
+                        } catch (error) {
+                            legacyOpening = {};
+                        }
 
                         const openingRecord = {
+                            ...legacyOpening,
                             room_id: savedRoom.id,
                             opening_name: field('opening_name'),
                             opening_type: field('opening_type') || 'window',
@@ -1395,27 +1674,14 @@
                             height_cm: Number(field('height_cm')),
                             quantity: Number(field('quantity') || 1),
                             product_type: field('product_type') || null,
-                            use_room_defaults: useDefaults,
+                            use_room_defaults: false,
+                            curtain_code: field('curtain_code') || null,
+                            vitrase_code: field('vitrase_code') || null,
 
-                            fabric_type: useDefaults
-                                ? roomRecord.default_fabric_type
-                                : field('fabric_type') || null,
+                            blinds_code: field('blinds_code') || null,
+                            product_code: field('product_code') || null,
 
-                            fabric_code: useDefaults
-                                ? roomRecord.default_fabric_code
-                                : field('fabric_code') || null,
-
-                            fabric_color: useDefaults
-                                ? roomRecord.default_fabric_color
-                                : field('fabric_color') || null,
-
-                            rail_type: useDefaults
-                                ? roomRecord.default_rail_type
-                                : field('rail_type') || null,
-
-                            rail_spec: useDefaults
-                                ? roomRecord.default_rail_spec
-                                : field('rail_spec') || null,
+                            rail: field('rail') || null,
 
                             installation_notes: field('installation_notes') || null
                         };
@@ -1440,18 +1706,16 @@
 
                 this.addRoom();
 
-                const heading = document.querySelector('.measurement-form-heading h3');
-                if (heading) heading.textContent = 'Isi Data Pengukuran';
+                const heading = document.querySelector('.msr-form-title');
+                if (heading) heading.textContent = 'Data Pengukuran';
 
                 const cancelButton = document.getElementById('cancelMeasurementEdit');
                 if (cancelButton) cancelButton.hidden = true;
 
-                button.textContent = 'Simpan sebagai Draf';
+
 
                 this.showMessage(
-                    editing
-                        ? `Perubahan pengukuran ${measurementRecord.measurement_number} berhasil disimpan.`
-                        : `Pengukuran berhasil disimpan untuk ${customer.full_name}.`
+                    `${editing ? 'Perubahan' : 'Pengukuran'} ${measurementRecord.measurement_number} berhasil ${targetStatus === 'draft' ? 'disimpan sebagai draft' : 'disimpan'}.`
                 );
 
                 await this.init();
@@ -1469,12 +1733,10 @@
                 this.showMessage('Gagal menyimpan pengukuran: ' + message, true);
 
             } finally {
-                button.disabled = false;
-
-                if (this.editingMeasurementId) {
-                    button.textContent = 'Simpan Perubahan';
-                } else {
-                    button.textContent = 'Simpan sebagai Draf';
+                saveButtons.forEach(item => { item.disabled = false; });
+                if (button && button.dataset.originalText) {
+                    button.textContent = button.dataset.originalText;
+                    delete button.dataset.originalText;
                 }
             }
         },
@@ -1590,6 +1852,9 @@
             }
         },
 
+        // =====================================================
+        // PDF
+        // =====================================================
         async openMeasurementPdf(measurementId) {
             const client = this.getClient();
             if (!client || !measurementId) return;
@@ -1709,6 +1974,12 @@
                 roomOpenings.forEach(opening => {
                     rowNumber += 1;
 
+                    const curtainCode = this.pick(opening, 'curtain_code', 'fabric_code');
+                    const vitraseCode = this.pick(opening, 'vitrase_code');
+                    const blindsCode = this.pick(opening, 'blinds_code');
+                    const productCode = this.pick(opening, 'product_code');
+                    const rail = this.pick(opening, 'rail', 'rail_type');
+
                     rows.push(`
                         <tr>
                             <td class="center">${rowNumber}</td>
@@ -1720,8 +1991,13 @@
                             <td>${esc(opening.product_type || '—')}</td>
                             <td class="center">${fmtNumber(opening.width_cm)} × ${fmtNumber(opening.height_cm)}</td>
                             <td class="center">${fmtNumber(opening.quantity)}</td>
-                            <td>${lines([opening.fabric_type, opening.fabric_code, opening.fabric_color])}</td>
-                            <td>${lines([opening.rail_type, opening.rail_spec])}</td>
+                            <td>${lines([
+                                curtainCode ? 'Gorden: ' + curtainCode : '',
+                                vitraseCode ? 'Vitrase: ' + vitraseCode : '',
+                                blindsCode ? 'Blinds: ' + blindsCode : '',
+                                productCode ? 'Manual: ' + productCode : ''
+                            ])}</td>
+                            <td>${lines([rail])}</td>
                             <td>${lines([room.notes, opening.installation_notes])}</td>
                         </tr>
                     `);
@@ -1842,9 +2118,9 @@
                                     <th>Produk</th>
                                     <th>Lebar × Tinggi (cm)</th>
                                     <th>Qty</th>
-                                    <th>Kain / Kode / Warna</th>
-                                    <th>Rel / Spesifikasi</th>
-                                    <th>Catatan</th>
+                                    <th>Kode Gorden / Vitrase</th>
+                                    <th>Rel</th>
+                                    <th>Tambahan / Catatan</th>
                                 </tr>
                             </thead>
 
@@ -1873,6 +2149,9 @@
                 </html>`;
         },
 
+        // =====================================================
+        // TABEL RIWAYAT
+        // =====================================================
         renderTable() {
             const tbody = document.getElementById('measurementTableBody');
             if (!tbody) return;
@@ -1930,7 +2209,7 @@
             if (!filteredMeasurements.length) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="7">
+                        <td colspan="6" class="msr-empty">
                             ${this.measurements.length
                                 ? 'Tidak ada data yang cocok dengan pencarian atau filter.'
                                 : 'Belum ada data pengukuran.'}
@@ -1949,6 +2228,8 @@
                     ? customerMap.get(String(schedule.customer_id))
                     : null;
 
+                const customerName = customer?.full_name || 'Pelanggan tidak ditemukan';
+
                 const status = String(item.status || '').toLowerCase();
                 const isDraft = status === 'draft';
                 const isCancelled = status === 'cancelled';
@@ -1963,30 +2244,36 @@
 
                 return `
                     <tr>
-                        <td>${this.escape(item.measurement_number || '-')}</td>
-
-                        <td>${this.escape(this.formatDate(item.measured_at))}</td>
-
-                        <td>${this.escape(customer?.full_name || 'Pelanggan tidak ditemukan')}</td>
-
-                        <td>${this.escape(schedule?.schedule_number || 'Jadwal tidak ditemukan')}</td>
-
                         <td>
-                            <span>${this.categoryLabel(item.measurement_category)}</span>
+                            <div class="msr-no">
+                                <b>${this.escape(item.measurement_number || '-')}</b>
+                                <small>${this.escape(this.formatDate(item.measured_at))}</small>
+                            </div>
                         </td>
 
                         <td>
-                            <span class="measurement-status ${statusClass}">
+                            <div class="msr-who">
+                                <span class="msr-av msr-tone-${this.tone(customerName)}">${this.escape(this.initials(customerName))}</span>
+                                <b>${this.escape(customerName)}</b>
+                            </div>
+                        </td>
+
+                        <td class="msr-muted">${this.escape(schedule?.schedule_number || 'Jadwal tidak ditemukan')}</td>
+
+                        <td>${this.categoryLabel(item.measurement_category)}</td>
+
+                        <td>
+                            <span class="msr-status ${statusClass}">
                                 ${this.escape(this.statusLabel(item.status))}
                             </span>
                         </td>
 
                         <td>
-                            <div class="measurement-row-actions">
+                            <div class="msr-row-actions">
 
                                 ${!isCancelled ? `
                                     <button type="button"
-                                            class="measurement-btn secondary small"
+                                            class="msr-act"
                                             data-action="measurement-edit"
                                             data-measurement-id="${this.escape(item.id)}">
                                         Edit
@@ -1995,7 +2282,7 @@
 
                                 ${isDraft ? `
                                     <button type="button"
-                                            class="measurement-btn secondary small"
+                                            class="msr-act is-green"
                                             data-action="measurement-complete"
                                             data-measurement-id="${this.escape(item.id)}">
                                         Tandai selesai
@@ -2003,7 +2290,7 @@
                                 ` : ''}
 
                                 <button type="button"
-                                        class="measurement-btn pdf small"
+                                        class="msr-act is-navy"
                                         data-action="measurement-pdf"
                                         data-measurement-id="${this.escape(item.id)}">
                                     Cetak / PDF
@@ -2011,7 +2298,7 @@
 
                                 ${isCancelled ? `
                                     <button type="button"
-                                            class="measurement-btn delete small"
+                                            class="msr-act is-red"
                                             data-action="measurement-delete-cancelled"
                                             data-measurement-id="${this.escape(item.id)}">
                                         Hapus Data Batal
