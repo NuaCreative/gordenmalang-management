@@ -223,84 +223,101 @@
             };
             return `
                 <section class="gm-dashboard gm-finance">
-                    <div class="gm-dashboard-heading finance-heading">
-                        <div>
-                            <span class="finance-eyebrow">ARUS KAS &amp; PENGELOLAAN</span>
-                            <p>Pantau uang masuk dan keluar, saldo akun, serta tagihan yang perlu ditindaklanjuti.</p>
-                        </div>
-                        <button type="button" class="btn light" data-finance-module="reports">Lihat Laporan Lengkap</button>
+                    <div class="fin-toolbar">
+                        <div class="fin-intro"><h2>Terbaru</h2><p>Catatan pemasukan dan pengeluaran terakhir. Untuk cek per bulan atau per akun, gunakan Riwayat Keuangan di bawah.</p></div>
+                        <button type="button" class="fin-btn" data-finance-module="reports">Lihat Laporan Lengkap</button>
                     </div>
-
-                    <section class="finance-filter-panel">
-                        <div><strong>Periode ringkasan</strong><small>Pilih rentang tanggal untuk kartu dan riwayat di bawah.</small></div>
-                        <div class="finance-filter-controls">
-                            <button type="button" class="btn light is-selected" data-finance-preset="month">Bulan ini</button>
-                            <button type="button" class="btn light" data-finance-preset="previous">Bulan lalu</button>
-                            <button type="button" class="btn light" data-finance-preset="quarter">90 hari</button>
-                            <label>Dari<input type="date" id="financeFromDate" value="${escapeHTML(defaultRange.start)}" max="${today}"></label>
-                            <label>Sampai<input type="date" id="financeToDate" value="${escapeHTML(defaultRange.end)}" max="${today}"></label>
-                            <button type="button" class="btn primary" id="financeApplyFilter">Terapkan</button>
-                        </div>
-                    </section>
 
                     <div id="financeMessage" class="finance-message" role="status" aria-live="polite"></div>
 
+                    <div class="fin-ledgers">
+                        <section class="fin-card is-income">
+                            <div class="fin-card-head">
+                                <div>
+                                    <span class="fin-label"><i></i>Pemasukan</span>
+                                    <strong class="fin-total" id="financeIncomeTotal">—</strong><small class="fin-sub">Total bulan ini</small>
+                                </div>
+                                <button type="button" class="fin-btn is-primary" id="financeToggleIncome">+ Catat pemasukan</button>
+                            </div>
+                            <form id="financeIncomeForm" class="finance-expense-form" hidden>
+                                <div class="finance-form-grid">
+                                    <label>Tanggal pemasukan *<input type="date" name="income_date" value="${today}" max="${today}" required></label>
+                                    <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" placeholder="Contoh: 500000" required></label>
+                                    <label>Akun tujuan *<select name="account_id" id="financeIncomeAccountSelect" required><option value="">Memuat akun...</option></select></label>
+                                    <label class="finance-form-wide">Sumber / keterangan *<input type="text" name="description" maxlength="200" placeholder="Contoh: setoran tabungan, tambahan modal" required></label>
+                                </div>
+                                <p id="financeIncomeFormMessage" class="finance-form-message" role="status" aria-live="polite"></p>
+                            </form>
+                            <div class="fin-table-wrap"><table class="fin-table">
+                                <thead><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th class="numeric">Nominal</th></tr></thead>
+                                <tbody id="financeIncomeBody"><tr><td colspan="4" class="fin-empty">Memuat pemasukan...</td></tr></tbody>
+                            </table></div>
+                            <div class="fin-card-foot" id="financeIncomeFoot"></div>
+                        </section>
+
+                        <section class="fin-card is-expense">
+                            <div class="fin-card-head">
+                                <div>
+                                    <span class="fin-label"><i></i>Pengeluaran</span>
+                                    <strong class="fin-total" id="financeExpenseTotal">—</strong><small class="fin-sub">Total bulan ini</small>
+                                </div>
+                                <button type="button" class="fin-btn is-primary" id="financeToggleExpense">+ Catat pengeluaran</button>
+                            </div>
+                            <form id="financeExpenseForm" class="finance-expense-form" hidden>
+                                <div class="finance-form-grid">
+                                    <label>Tanggal pengeluaran *<input type="date" name="expense_date" value="${today}" max="${today}" required></label>
+                                    <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" placeholder="Contoh: 150000" required></label>
+                                    <label>Akun pembayaran *<select name="account_id" id="financeAccountSelect" required><option value="">Memuat akun...</option></select></label>
+                                    <label>Status pembayaran *<select name="payment_status" required><option value="paid">Sudah dibayar</option><option value="unpaid">Belum dibayar</option></select></label>
+                                    <label class="finance-form-wide">Keterangan *<input type="text" name="description" maxlength="200" placeholder="Contoh: pembelian kain, ongkos kirim, listrik" required></label>
+                                </div>
+                                <div class="finance-form-footer"><small>Pengeluaran berstatus belum dibayar tidak mengurangi saldo akun sampai dibayar.</small><button type="submit" class="fin-btn is-primary">Simpan Pengeluaran</button></div>
+                                <p id="financeFormMessage" class="finance-form-message" role="status" aria-live="polite"></p>
+                            </form>
+                            <div class="fin-table-wrap"><table class="fin-table">
+                                <thead><tr><th>Tanggal</th><th>Keterangan</th><th>Status</th><th class="numeric">Nominal</th></tr></thead>
+                                <tbody id="financeExpenseBody"><tr><td colspan="4" class="fin-empty">Memuat pengeluaran...</td></tr></tbody>
+                            </table></div>
+                            <div class="fin-card-foot" id="financeExpenseFoot"></div>
+                        </section>
+                    </div>
+
+                    <div class="fin-caption">Ringkasan bulan ini</div>
                     <div class="finance-kpi-grid">
-                        <article class="finance-kpi is-income"><span>Uang Masuk</span><strong id="financeIncome">—</strong><small>Pembayaran pelanggan dan pemasukan manual</small></article>
-                        <article class="finance-kpi is-expense"><span>Uang Keluar</span><strong id="financeExpense">—</strong><small>Pengeluaran dibayar dan pengembalian dana</small></article>
                         <article class="finance-kpi is-net"><span>Arus Kas Bersih</span><strong id="financeNet">—</strong><small>Uang masuk dikurangi uang keluar</small></article>
                         <article class="finance-kpi is-pending"><span>Tagihan Pengeluaran</span><strong id="financeUnpaidExpense">—</strong><small id="financeUnpaidExpenseNote">Belum dibayar pada periode ini</small></article>
                         <article class="finance-kpi is-receivable"><span>Piutang Pelanggan</span><strong id="financeReceivable">—</strong><small id="financeReceivableNote">Sisa transaksi aktif</small></article>
+                        <article class="finance-kpi is-income"><span>Uang Masuk</span><strong id="financeIncome">—</strong><small>Pembayaran pelanggan dan pemasukan manual</small></article>
+                        <article class="finance-kpi is-expense"><span>Uang Keluar</span><strong id="financeExpense">—</strong><small>Pengeluaran dibayar dan pengembalian dana</small></article>
                     </div>
 
-                    <section class="gm-dashboard-panel finance-panel">
-                        <div class="finance-section-heading"><div><h3>Saldo Akun Saat Ini</h3><p>Saldo awal + pembayaran transaksi + pemasukan manual − pengeluaran yang sudah dibayar.</p></div><span id="financeAccountCount" class="finance-count-pill">0 akun aktif</span></div>
+                    <section class="fin-section">
+                        <div class="fin-section-head"><div><h3>Saldo Akun Saat Ini</h3><p>Saldo awal + pembayaran transaksi + pemasukan manual − pengeluaran yang sudah dibayar.</p></div><span id="financeAccountCount" class="finance-count-pill">0 akun aktif</span></div>
                         <div id="financeAccounts"><p class="finance-empty">Memuat akun keuangan...</p></div>
                         <div id="financeUnallocatedIncome" class="finance-unallocated"></div>
                     </section>
 
-                    <section class="gm-dashboard-panel finance-panel">
-                        <div class="finance-section-heading"><div><h3>Catat Pemasukan Manual</h3><p>Untuk tambahan modal atau uang masuk yang bukan pembayaran transaksi.</p></div><button type="button" class="btn light" id="financeToggleIncome">Buka formulir</button></div>
-                        <form id="financeIncomeForm" class="finance-expense-form" hidden>
-                            <div class="finance-form-grid">
-                                <label>Tanggal pemasukan *<input type="date" name="income_date" value="${today}" max="${today}" required></label>
-                                <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" placeholder="Contoh: 500000" required></label>
-                                <label>Akun tujuan *<select name="account_id" id="financeIncomeAccountSelect" required><option value="">Memuat akun...</option></select></label>
-                                <label>Metode penerimaan *<select name="payment_method" required><option value="cash">Tunai</option><option value="bank_transfer">Transfer bank</option><option value="qris">QRIS</option><option value="other">Lainnya</option></select></label>
-                                <label class="finance-form-wide">Sumber / keterangan *<input type="text" name="description" maxlength="200" placeholder="Contoh: setoran tabungan, tambahan modal" required></label>
-                                <label class="finance-form-wide">Catatan<textarea name="notes" rows="2" placeholder="Referensi atau catatan tambahan (opsional)"></textarea></label>
+                    <section class="fin-section" id="financeHistoryPanel">
+                        <div class="fin-section-head"><div><h3>Riwayat Keuangan</h3><p id="financeHistorySubtitle">Arus masuk dan keluar sesuai periode terpilih.</p></div></div>
+                        <div class="fin-history-controls">
+                            <div class="fin-seg" role="group" aria-label="Periode">
+                                <button type="button" class="fin-seg-btn is-selected" data-finance-preset="month">Bulan ini</button>
+                                <button type="button" class="fin-seg-btn" data-finance-preset="previous">Bulan lalu</button>
+                                <button type="button" class="fin-seg-btn" data-finance-preset="quarter">90 hari</button>
+                                <button type="button" class="fin-seg-btn" data-finance-preset="custom">Kustom</button>
                             </div>
-                            <div class="finance-form-footer"><small>Pemasukan ini menambah saldo dan laporan arus kas. Jangan catat transfer antar rekening sendiri sebagai pemasukan.</small><button type="submit" class="btn primary">Simpan Pemasukan</button></div>
-                            <p id="financeIncomeFormMessage" class="finance-form-message" role="status" aria-live="polite"></p>
-                        </form>
-                    </section>
-
-                    <section class="gm-dashboard-panel finance-panel">
-                        <div class="finance-section-heading"><div><h3>Catat Pengeluaran</h3><p>Catat biaya operasional, tentukan akun sumber dana, dan pantau status pembayarannya.</p></div><button type="button" class="btn light" id="financeToggleExpense">Buka formulir</button></div>
-                        <form id="financeExpenseForm" class="finance-expense-form" hidden>
-                            <div class="finance-form-grid">
-                                <label>Tanggal pengeluaran *<input type="date" name="expense_date" value="${today}" max="${today}" required></label>
-                                <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" placeholder="Contoh: 150000" required></label>
-                                <label>Akun pembayaran *<select name="account_id" id="financeAccountSelect" required><option value="">Memuat akun...</option></select></label>
-                                <label>Metode pembayaran *<select name="payment_method" required><option value="cash">Tunai</option><option value="bank_transfer">Transfer bank</option><option value="qris">QRIS</option><option value="debit_card">Kartu debit</option><option value="other">Lainnya</option></select></label>
-                                <label>Status pembayaran *<select name="payment_status" required><option value="paid">Sudah dibayar</option><option value="unpaid">Belum dibayar</option></select></label>
-                                <label class="finance-form-wide">Keterangan *<input type="text" name="description" maxlength="200" placeholder="Contoh: pembelian kain, ongkos kirim, listrik" required></label>
-                                <label class="finance-form-wide">Catatan<textarea name="notes" rows="2" placeholder="Referensi atau catatan tambahan (opsional)"></textarea></label>
+                            <div class="fin-custom" id="financeCustomRange" hidden>
+                                <label class="fin-date">Dari<input type="date" id="financeFromDate" value="${escapeHTML(defaultRange.start)}" max="${today}"></label>
+                                <label class="fin-date">Sampai<input type="date" id="financeToDate" value="${escapeHTML(defaultRange.end)}" max="${today}"></label>
+                                <button type="button" class="fin-btn is-primary" id="financeApplyFilter">Terapkan</button>
                             </div>
-                            <div class="finance-form-footer"><small>Pengeluaran berstatus belum dibayar tidak mengurangi saldo akun sampai dibayar.</small><button type="submit" class="btn primary">Simpan Pengeluaran</button></div>
-                            <p id="financeFormMessage" class="finance-form-message" role="status" aria-live="polite"></p>
-                        </form>
-                    </section>
-
-                    <section class="gm-dashboard-panel finance-panel">
-                        <div class="finance-section-heading"><div><h3>Riwayat Keuangan</h3><p id="financeHistorySubtitle">Arus masuk dan keluar sesuai periode terpilih.</p></div></div>
-                        <div class="finance-history-filters">
-                            <input type="search" id="financeHistorySearch" placeholder="Cari nomor, keterangan, akun..." aria-label="Cari transaksi keuangan">
-                            <select id="financeTypeFilter" aria-label="Jenis transaksi"><option value="all">Semua jenis</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select>
-                            <select id="financeAccountFilter" aria-label="Filter akun"><option value="all">Semua akun</option></select>
-
-                                                    </div>
-                        <div class="finance-table-wrap"><table class="gm-dashboard-table finance-table"><thead><tr><th>Tanggal</th><th>Arus</th><th>No. / Referensi</th><th>Keterangan</th><th>Akun</th><th>Metode / Status</th><th class="numeric">Nominal</th></tr></thead><tbody id="financeHistory"><tr><td colspan="7">Memuat riwayat...</td></tr></tbody></table></div>
+                            <div class="finance-history-filters">
+                                <input type="search" id="financeHistorySearch" placeholder="Cari nomor, keterangan, akun..." aria-label="Cari transaksi keuangan">
+                                <select id="financeAccountFilter" aria-label="Filter akun"><option value="all">Semua akun</option></select>
+                                <select id="financeTypeFilter" aria-label="Jenis transaksi"><option value="all">Semua jenis</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select>
+                            </div>
+                        </div>
+                        <div class="finance-table-wrap"><table class="fin-table finance-table"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th class="numeric">Nominal</th></tr></thead><tbody id="financeHistory"><tr><td colspan="4" class="fin-empty">Memuat riwayat...</td></tr></tbody></table></div>
                     </section>
                 </section>
             `;
@@ -364,6 +381,7 @@
                 this.populateAccountControls();
                 this.renderCurrentPeriod();
                 this.renderAccounts();
+                this.renderLedgers();
                 this.renderHistory();
                 this.showMessage('');
             } catch (error) {
@@ -419,6 +437,20 @@
                     return;
                 }
 
+                if (button.dataset.financeAccount !== undefined) {
+                    const select = root.querySelector('#financeAccountFilter');
+                    if (select) select.value = button.dataset.financeAccount;
+                    this.renderAccountChips();
+                    this.historyPage = 1;
+                    this.renderHistory();
+                    return;
+                }
+
+                if (button.dataset.financeScroll) {
+                    document.getElementById(button.dataset.financeScroll)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    return;
+                }
+
                 if (button.dataset.financeModule === 'reports') {
                     document.querySelector('.gm-nav-button[data-module="reports"]')?.click();
                     return;
@@ -431,7 +463,7 @@
 
                 if (button.id === 'financeApplyFilter') {
                     root.querySelectorAll('[data-finance-preset]').forEach(preset => {
-                        preset.classList.remove('is-selected');
+                        preset.classList.toggle('is-selected', preset.dataset.financePreset === 'custom');
                     });
                     this.renderCurrentPeriod();
                     this.historyPage = 1;
@@ -443,7 +475,7 @@
                     const form = root.querySelector('#financeExpenseForm');
                     if (!form) return;
                     form.hidden = !form.hidden;
-                    button.textContent = form.hidden ? 'Buka formulir' : 'Tutup formulir';
+                    button.textContent = form.hidden ? '+ Catat pengeluaran' : 'Tutup formulir';
                     if (!form.hidden) form.querySelector('[name="description"]')?.focus();
                 }
 
@@ -451,7 +483,7 @@
                     const form = root.querySelector('#financeIncomeForm');
                     if (!form) return;
                     form.hidden = !form.hidden;
-                    button.textContent = form.hidden ? 'Buka formulir' : 'Tutup formulir';
+                    button.textContent = form.hidden ? '+ Catat pemasukan' : 'Tutup formulir';
                     if (!form.hidden) form.querySelector('[name="description"]')?.focus();
                 }
             });
@@ -468,6 +500,15 @@
         },
 
         applyPreset(preset) {
+            const customRow = document.getElementById('financeCustomRange');
+            if (preset === 'custom') {
+                if (customRow) customRow.hidden = false;
+                document.querySelectorAll('.gm-finance [data-finance-preset]').forEach(button => {
+                    button.classList.toggle('is-selected', button.dataset.financePreset === 'custom');
+                });
+                return;
+            }
+            if (customRow) customRow.hidden = true;
             const from = document.getElementById('financeFromDate');
             const to = document.getElementById('financeToDate');
             const now = new Date();
@@ -545,13 +586,12 @@
                 if ([...accountFilter.options].some(option => option.value === current)) {
                     accountFilter.value = current;
                 }
+                this.renderAccountChips();
             }
         },
 
         renderCurrentPeriod() {
-            const range = this.getRange();
-            if (range.start > range.end) return;
-            this.currentRange = { ...range };
+            const range = this.getMonthRange();
 
             const payments = this.applyDateFilter(this.payments, 'payment_date', range);
             const manualIncomes = this.applyDateFilter(this.manualIncomes, 'income_date', range);
@@ -573,8 +613,106 @@
             this.setText('financeUnpaidExpenseNote', `${unpaidExpenses.length.toLocaleString('id-ID')} catatan belum dibayar pada periode ini`);
             this.setText('financeReceivable', money(receivable));
             this.setText('financeReceivableNote', `${receivables.length.toLocaleString('id-ID')} transaksi aktif`);
-            this.setText('financeHistorySubtitle', `${formatDate(range.start)} – ${formatDate(range.end)} · ${payments.length + manualIncomes.length + expenses.length} catatan arus kas`);
 
+        },
+
+        renderAccountChips() {
+            const select = document.getElementById('financeAccountFilter');
+            const holder = document.getElementById('financeAccountChips');
+            if (!select || !holder) return;
+            holder.innerHTML = [...select.options].map(option => `
+                <button type="button" class="fin-chip ${option.value === select.value ? 'is-selected' : ''}"
+                    data-finance-account="${escapeHTML(option.value)}">${escapeHTML(option.textContent)}</button>
+            `).join('');
+        },
+
+        getMonthRange() {
+            const clamp = value => (value < BOOKKEEPING_START_DATE ? BOOKKEEPING_START_DATE : value);
+            return { start: clamp(getMonthStart()), end: clamp(getToday()) };
+        },
+
+        renderLedgers() {
+            const incomeBody = document.getElementById('financeIncomeBody');
+            const expenseBody = document.getElementById('financeExpenseBody');
+            if (!incomeBody || !expenseBody) return;
+
+            const LIMIT = 8;
+            const month = this.getMonthRange();
+            const accountMap = new Map(this.accounts.map(account => [String(account.id), account.account_name]));
+            const accountName = id => accountMap.get(String(id)) || 'Belum dialokasikan';
+            const latest = rows => rows
+                .filter(row => dateKey(row.date) >= BOOKKEEPING_START_DATE)
+                .sort((a, b) => dateKey(b.date).localeCompare(dateKey(a.date)));
+
+            const incomes = latest([
+                ...this.payments.filter(payment => !isRefund(payment)).map(payment => ({
+                    date: payment.payment_date,
+                    description: payment.notes || payment.reference_number || paymentTypeLabel(payment.payment_type),
+                    meta: paymentTypeLabel(payment.payment_type),
+                    accountId: payment.financial_account_id,
+                    amount: Math.abs(Number(payment.amount) || 0)
+                })),
+                ...this.manualIncomes.map(income => ({
+                    date: income.income_date,
+                    description: income.description || 'Pemasukan manual',
+                    meta: 'Pemasukan manual',
+                    accountId: income.account_id,
+                    amount: Math.abs(Number(income.amount) || 0)
+                }))
+            ]);
+
+            const outgoing = latest([
+                ...this.payments.filter(isRefund).map(payment => ({
+                    date: payment.payment_date,
+                    description: payment.notes || 'Pengembalian dana',
+                    status: 'Pengembalian',
+                    accountId: payment.financial_account_id,
+                    amount: Math.abs(Number(payment.amount) || 0),
+                    paid: true
+                })),
+                ...this.expenses.map(expense => ({
+                    date: expense.expense_date,
+                    description: expense.description || expense.notes || 'Pengeluaran',
+                    status: isPaid(expense.payment_status) ? 'Dibayar' : 'Belum dibayar',
+                    accountId: expense.account_id,
+                    amount: Math.abs(Number(expense.amount) || 0),
+                    paid: isPaid(expense.payment_status)
+                }))
+            ]);
+
+            const inMonth = row => insideRange(row.date, month.start, month.end);
+            this.setText('financeIncomeTotal', money(sumAmounts(incomes.filter(inMonth), row => row.amount)));
+            this.setText('financeExpenseTotal', money(sumAmounts(outgoing.filter(row => row.paid && inMonth(row)), row => row.amount)));
+
+            incomeBody.innerHTML = incomes.length
+                ? incomes.slice(0, LIMIT).map(row => `
+                    <tr>
+                        <td class="fin-muted">${escapeHTML(formatDate(row.date))}</td>
+                        <td>${escapeHTML(row.description)}<small>${escapeHTML(row.meta)}</small></td>
+                        <td class="fin-muted">${escapeHTML(accountName(row.accountId))}</td>
+                        <td class="numeric is-positive">${escapeHTML(money(row.amount))}</td>
+                    </tr>`).join('')
+                : '<tr><td colspan="4" class="fin-empty">Belum ada pemasukan tercatat.</td></tr>';
+
+            expenseBody.innerHTML = outgoing.length
+                ? outgoing.slice(0, LIMIT).map(row => `
+                    <tr>
+                        <td class="fin-muted">${escapeHTML(formatDate(row.date))}</td>
+                        <td>${escapeHTML(row.description)}<small>${escapeHTML(accountName(row.accountId))}</small></td>
+                        <td><span class="fin-pill ${row.paid ? 'is-paid' : 'is-pending'}">${escapeHTML(row.status)}</span></td>
+                        <td class="numeric ${row.paid ? 'is-negative' : 'fin-muted'}">${escapeHTML(money(row.amount))}</td>
+                    </tr>`).join('')
+                : '<tr><td colspan="4" class="fin-empty">Belum ada pengeluaran tercatat.</td></tr>';
+
+            const foot = (rows, id) => {
+                const element = document.getElementById(id);
+                if (!element) return;
+                element.innerHTML = rows.length > LIMIT
+                    ? `<span>Menampilkan ${LIMIT} terbaru dari ${rows.length.toLocaleString('id-ID')} catatan</span><button type="button" class="fin-link" data-finance-scroll="financeHistoryPanel">Cek riwayat lengkap</button>`
+                    : '';
+            };
+            foot(incomes, 'financeIncomeFoot');
+            foot(outgoing, 'financeExpenseFoot');
         },
 
         getReceivables() {
@@ -961,7 +1099,7 @@
             }
         },
 
-                renderHistory() {
+        renderHistory() {
             const tbody = document.getElementById('financeHistory');
             if (!tbody) return;
 
@@ -1063,8 +1201,11 @@
                 ].join(' ').toLocaleLowerCase('id').includes(search))
                 .sort((a, b) => dateKey(b.date).localeCompare(dateKey(a.date)));
 
+            this.currentRange = { ...range };
+            this.setText('financeHistorySubtitle', `${formatDate(range.start)} – ${formatDate(range.end)} · ${rows.length.toLocaleString('id-ID')} catatan`);
+
             if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="7" class="finance-empty-cell">Tidak ada catatan yang cocok dengan periode dan filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="4" class="finance-empty-cell">Tidak ada catatan yang cocok dengan periode dan filter.</td></tr>`;
                 this.renderHistoryPagination(0);
                 return;
             }
@@ -1093,25 +1234,10 @@
 
                 return `
                     <tr>
-                        <td>${escapeHTML(formatDate(row.date))}</td>
-                        <td>
-                            <span class="finance-kind-badge ${row.direction === 'income' ? 'is-income' : 'is-expense'}">
-                                ${escapeHTML(row.type)}
-                            </span>
-                        </td>
-                        <td>${escapeHTML(row.reference)}</td>
-                        <td>${escapeHTML(row.description)}</td>
-                        <td>${escapeHTML(row.account)}</td>
-                        <td>
-                            ${escapeHTML(row.method)}
-                            <br>
-                            <span class="finance-kind-badge ${statusClass}">
-                                ${escapeHTML(row.status)}
-                            </span>
-                        </td>
-                        <td class="numeric ${amountClass}">
-                            ${escapeHTML(amountLabel)}
-                        </td>
+                        <td class="fin-muted">${escapeHTML(formatDate(row.date))}</td>
+                        <td>${escapeHTML(row.description)}<small>${escapeHTML(row.type)}${row.reference && row.reference !== '—' ? ' · ' + escapeHTML(row.reference) : ''}</small></td>
+                        <td class="fin-muted">${escapeHTML(row.account)}<small>${escapeHTML(row.method)}</small></td>
+                        <td class="numeric ${amountClass} ${!row.paid && row.direction === 'expense' ? 'is-pending' : ''}">${escapeHTML(amountLabel)}</td>
                     </tr>
                 `;
             }).join('');
@@ -1206,7 +1332,7 @@
                 history.innerHTML = '';
                 const row = document.createElement('tr');
                 const cell = document.createElement('td');
-                cell.colSpan = 7;
+                cell.colSpan = 4;
                 cell.className = 'finance-empty-cell is-error';
                 cell.textContent = message;
                 row.appendChild(cell);
