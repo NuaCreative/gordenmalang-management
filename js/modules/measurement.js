@@ -578,7 +578,7 @@
                 }
 
                 if (button.id === 'addMeasurementRoom') {
-                    this.addRoom();
+                    this.scrollToNew(this.addRoom());
                     return;
                 }
 
@@ -651,7 +651,7 @@
 
                 if (button.dataset.action === 'add-opening') {
                     const room = button.closest('.msr-room');
-                    if (room) this.addOpening(room);
+                    if (room) this.scrollToNew(this.addOpening(room));
                     return;
                 }
 
@@ -902,6 +902,7 @@
 
             container.appendChild(room);
             this.addOpening(room);
+            return room;
         },
 
         addOpening(room) {
@@ -1034,6 +1035,21 @@
             container.appendChild(opening);
             this.updateProductCodeFields(opening);
             this.renumber();
+            return opening;
+        },
+
+        // Gulir halus ke kartu yang baru ditambahkan, lalu fokus ke kolom pertamanya.
+        scrollToNew(element) {
+            if (!element) return;
+            const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            element.style.scrollMarginTop = '88px';
+            requestAnimationFrame(() => {
+                element.scrollIntoView({
+                    behavior: reduceMotion ? 'auto' : 'smooth',
+                    block: 'start'
+                });
+                element.querySelector('input, select, textarea')?.focus({ preventScroll: true });
+            });
         },
 
         updateProductCodeFields(opening) {
