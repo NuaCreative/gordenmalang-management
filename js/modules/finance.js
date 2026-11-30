@@ -246,6 +246,7 @@
                                     <label>Akun tujuan *<select name="account_id" id="financeIncomeAccountSelect" required><option value="">Memuat akun...</option></select></label>
                                     <label class="finance-form-wide">Sumber / keterangan *<input type="text" name="description" maxlength="200" placeholder="Contoh: setoran tabungan, tambahan modal" required></label>
                                 </div>
+                                <div class="finance-form-footer"><small>Pemasukan ini menambah saldo dan laporan arus kas. Jangan catat transfer antar rekening sendiri sebagai pemasukan.</small><button type="submit" class="fin-btn is-primary">Simpan Pemasukan</button></div>
                                 <p id="financeIncomeFormMessage" class="finance-form-message" role="status" aria-live="polite"></p>
                             </form>
                             <div class="fin-table-wrap"><table class="fin-table">
