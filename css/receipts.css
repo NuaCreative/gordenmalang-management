@@ -1,4 +1,3 @@
-
 /* =========================================================
    GORDEN MALANG — STRUK & TRANSAKSI
    Tema: Navy, Gold, Cream
@@ -968,5 +967,271 @@
 
     .gm-receipt-original-layout {
         gap: 14px;
+    }
+}
+
+/* ===== RIWAYAT TRANSAKSI: tab, periode, menu aksi ===== */
+
+.gm-receipts #gmReceiptHistorySection .history-heading {
+    margin-bottom: 14px;
+}
+
+.gm-receipts .hist-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--receipt-border);
+    overflow-x: auto;
+}
+
+.gm-receipts .hist-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--receipt-muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.gm-receipts .hist-tab:hover {
+    color: var(--receipt-navy);
+}
+
+.gm-receipts .hist-tab.is-selected {
+    color: var(--receipt-navy);
+    border-bottom-color: var(--receipt-gold);
+}
+
+.gm-receipts .hist-count {
+    min-width: 22px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--receipt-cream);
+    color: var(--receipt-navy);
+    font-size: 12px;
+    text-align: center;
+}
+
+.gm-receipts .hist-period {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.gm-receipts .hist-period[hidden],
+.gm-receipts .hist-custom[hidden] {
+    display: none;
+}
+
+.gm-receipts .hist-seg {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 2px;
+    max-width: 100%;
+    padding: 3px;
+    border-radius: 10px;
+    background: #f3f1ec;
+    overflow-x: auto;
+}
+
+.gm-receipts .hist-seg-btn {
+    flex: none;
+    min-height: 38px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--receipt-muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.gm-receipts .hist-seg-btn:hover {
+    color: var(--receipt-navy);
+}
+
+.gm-receipts .hist-seg-btn.is-selected {
+    background: #fff;
+    color: var(--receipt-navy);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(20, 36, 58, .1);
+}
+
+.gm-receipts .hist-custom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.gm-receipts .hist-custom label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--receipt-muted);
+    font-size: 12px;
+}
+
+.gm-receipts .hist-custom select,
+.gm-receipts .hist-custom input {
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--receipt-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--receipt-text);
+    font: inherit;
+    font-size: 13px;
+}
+
+.gm-receipts .hist-search {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid var(--receipt-border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--receipt-text);
+    font: inherit;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.gm-receipts .hist-search:focus,
+.gm-receipts .hist-custom select:focus,
+.gm-receipts .hist-custom input:focus {
+    outline: 0;
+    border-color: var(--receipt-gold);
+    box-shadow: 0 0 0 3px rgba(176, 138, 75, .18);
+}
+
+.gm-receipts .hist-message {
+    margin: 10px 0 12px;
+    color: var(--receipt-muted);
+    font-size: 12px;
+}
+
+.gm-receipts #gmReceiptHistorySection.is-searching .hist-tabs,
+.gm-receipts #gmReceiptHistorySection.is-searching .hist-period {
+    opacity: .45;
+}
+
+.gm-receipts .hist-empty {
+    padding: 40px 10px;
+    color: var(--receipt-muted);
+    text-align: center;
+}
+
+.gm-receipts .hist-more-row {
+    padding: 14px 10px;
+    text-align: center;
+}
+
+/* Status */
+.gm-receipts .history-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #f3f1ec;
+    color: var(--receipt-muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.gm-receipts .history-pill.is-pending { background: #fdf1d6; color: #8a5a00; }
+.gm-receipts .history-pill.is-paid { background: #e6f4ee; color: #0b6b49; }
+.gm-receipts .history-pill.is-cancelled { background: #fbe9e7; color: #a12622; }
+
+/* Aksi: satu tombol utama + menu titik tiga */
+.gm-receipts .history-actions {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.gm-receipts .history-more {
+    position: relative;
+}
+
+.gm-receipts .history-more-btn {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--receipt-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--receipt-navy);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.gm-receipts .history-more-btn:hover,
+.gm-receipts .history-more-btn[aria-expanded="true"] {
+    border-color: var(--receipt-gold);
+    background: var(--receipt-cream);
+}
+
+.gm-receipts .history-menu {
+    position: fixed;
+    z-index: 1000;
+    min-width: 170px;
+    padding: 6px;
+    border: 1px solid var(--receipt-border);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 10px 28px rgba(20, 36, 58, .16);
+}
+
+.gm-receipts .history-menu[hidden] {
+    display: none;
+}
+
+.gm-receipts .history-menu button {
+    display: block;
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--receipt-navy);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.gm-receipts .history-menu button:hover,
+.gm-receipts .history-menu button:focus-visible {
+    background: var(--receipt-cream);
+    outline: 0;
+}
+
+.gm-receipts .history-menu button.is-danger {
+    color: #b42332;
+}
+
+.gm-receipts .history-menu button.is-danger:hover,
+.gm-receipts .history-menu button.is-danger:focus-visible {
+    background: #fff5f5;
+}
+
+@media (max-width: 600px) {
+    .gm-receipts .hist-custom label {
+        flex: 1 1 140px;
     }
 }

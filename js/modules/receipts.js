@@ -1,4 +1,3 @@
-
 (() => {
     'use strict';
 
@@ -103,8 +102,40 @@
                         <div><h2>Riwayat Transaksi</h2><p>Daftar transaksi yang tersimpan online.</p></div>
                         <button type="button" class="btn light" id="gmReceiptRefreshHistory">Muat Ulang</button>
                     </div>
-                    <div class="field"><label for="gmReceiptHistorySearch">Cari transaksi</label><input id="gmReceiptHistorySearch" type="search" placeholder="Nomor struk atau nama customer"></div>
-                    <p id="gmReceiptHistoryMessage" role="status"></p>
+
+                    <div class="hist-tabs" role="group" aria-label="Status transaksi">
+                        <button type="button" class="hist-tab is-selected" data-history-tab="active" aria-pressed="true">Perlu ditindaklanjuti <span class="hist-count" id="gmReceiptActiveCount">0</span></button>
+                        <button type="button" class="hist-tab" data-history-tab="paid" aria-pressed="false">Lunas</button>
+                        <button type="button" class="hist-tab" data-history-tab="cancelled" aria-pressed="false">Dibatalkan</button>
+                        <button type="button" class="hist-tab" data-history-tab="all" aria-pressed="false">Semua</button>
+                    </div>
+
+                    <div id="gmReceiptHistoryPeriod" class="hist-period" hidden>
+                        <div class="hist-seg" role="group" aria-label="Periode">
+                            <button type="button" class="hist-seg-btn is-selected" data-history-preset="month">Bulan ini</button>
+                            <button type="button" class="hist-seg-btn" data-history-preset="previous">Bulan lalu</button>
+                            <button type="button" class="hist-seg-btn" data-history-preset="year">Tahun ini</button>
+                            <button type="button" class="hist-seg-btn" data-history-preset="all">Semua</button>
+                            <button type="button" class="hist-seg-btn" data-history-preset="custom">Kustom</button>
+                        </div>
+                        <div id="gmReceiptHistoryCustom" class="hist-custom" hidden>
+                            <label>Bulan
+                                <select id="gmReceiptHistoryMonth">
+                                    <option value="">Semua bulan</option>
+                                    <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+                                    <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+                                    <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+                                    <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+                                </select>
+                            </label>
+                            <label>Tahun <select id="gmReceiptHistoryYear"><option value="">Semua tahun</option></select></label>
+                            <label>Dari <input type="date" id="gmReceiptHistoryFrom"></label>
+                            <label>Sampai <input type="date" id="gmReceiptHistoryTo"></label>
+                        </div>
+                    </div>
+
+                    <input id="gmReceiptHistorySearch" class="hist-search" type="search" placeholder="Cari nomor struk atau nama customer (di semua transaksi)" aria-label="Cari transaksi">
+                    <p id="gmReceiptHistoryMessage" class="hist-message" role="status"></p>
                     <div class="history-table-wrap">
                         <table class="history-table">
                             <thead><tr><th>Tanggal</th><th>Nomor Struk</th><th>Customer</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
@@ -139,7 +170,9 @@
                 'gmReceiptCustomerMessage', 'gmReceiptAdd', 'gmReceiptPrint',
                 'gmReceiptWhatsApp', 'gmReceiptSaveOnline', 'gmReceiptCancelEdit',
                 'gmReceiptHistorySection', 'gmReceiptRefreshHistory',
-                'gmReceiptHistorySearch', 'gmReceiptHistoryRows',
+                'gmReceiptHistorySearch', 'gmReceiptHistoryRows', 'gmReceiptHistoryPeriod',
+                'gmReceiptHistoryCustom', 'gmReceiptHistoryMonth', 'gmReceiptHistoryYear',
+                'gmReceiptHistoryFrom', 'gmReceiptHistoryTo', 'gmReceiptActiveCount',
                 'receiptFormSection', 'receiptShowForm', 'receiptShowHistory',
                 'gmReceiptPreview', 'gmReceiptStatus', 'gmRItems'
             ];
@@ -526,46 +559,207 @@
                 return ({ paid: 'Lunas', partial: 'Belum Lunas (DP)', unpaid: 'Belum Dibayar', refunded: 'Dikembalikan' })[status] || status || '-';
             }
 
+            const HISTORY_PAGE_SIZE = 20;
+            let historyTab = 'active';      // active | paid | cancelled | all
+            let historyPreset = 'month';    // month | previous | year | all | custom
+            let historyLimit = HISTORY_PAGE_SIZE;
+
+            const pad2 = n => String(n).padStart(2, '0');
+            const isoDate = (y, m, d) => `${y}-${pad2(m)}-${pad2(d)}`;
+            const lastDayOfMonth = (y, m) => new Date(y, m, 0).getDate(); // m: 1-12
+            const saleDay = item => String(item.sale_date || '').slice(0, 10);
+
+            function saleGroup(item) {
+                if (item.cancelled_at) return 'cancelled';
+                if (item.payment_status === 'paid') return 'paid';
+                if (item.payment_status === 'refunded') return 'refunded';
+                return 'active';
+            }
+
+            function historyRange() {
+                if (historyTab === 'active') return null; // tagihan aktif tidak dibatasi tanggal
+                const now = new Date();
+                const y = now.getFullYear(), m = now.getMonth() + 1;
+                if (historyPreset === 'month') return { from: isoDate(y, m, 1), to: isoDate(y, m, lastDayOfMonth(y, m)) };
+                if (historyPreset === 'previous') {
+                    const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+                    return { from: isoDate(py, pm, 1), to: isoDate(py, pm, lastDayOfMonth(py, pm)) };
+                }
+                if (historyPreset === 'year') return { from: isoDate(y, 1, 1), to: isoDate(y, 12, 31) };
+                if (historyPreset === 'custom') {
+                    return { from: $('gmReceiptHistoryFrom').value || '', to: $('gmReceiptHistoryTo').value || '' };
+                }
+                return null;
+            }
+
+            function populateHistoryYears() {
+                const select = $('gmReceiptHistoryYear');
+                const current = select.value;
+                const years = new Set([String(new Date().getFullYear())]);
+                historyData.forEach(item => { const y = saleDay(item).slice(0, 4); if (y) years.add(y); });
+                select.innerHTML = '<option value="">Semua tahun</option>' +
+                    [...years].sort().reverse().map(y => `<option value="${y}">${y}</option>`).join('');
+                if ([...select.options].some(option => option.value === current)) select.value = current;
+            }
+
+            function applyMonthYear() {
+                const month = Number($('gmReceiptHistoryMonth').value) || 0;
+                let year = Number($('gmReceiptHistoryYear').value) || 0;
+                if (month && !year) { year = new Date().getFullYear(); $('gmReceiptHistoryYear').value = String(year); }
+                if (month) {
+                    $('gmReceiptHistoryFrom').value = isoDate(year, month, 1);
+                    $('gmReceiptHistoryTo').value = isoDate(year, month, lastDayOfMonth(year, month));
+                } else if (year) {
+                    $('gmReceiptHistoryFrom').value = isoDate(year, 1, 1);
+                    $('gmReceiptHistoryTo').value = isoDate(year, 12, 31);
+                } else {
+                    $('gmReceiptHistoryFrom').value = '';
+                    $('gmReceiptHistoryTo').value = '';
+                }
+                historyLimit = HISTORY_PAGE_SIZE;
+                renderHistory();
+            }
+
+            function closeHistoryMenus() {
+                root.querySelectorAll('.history-menu:not([hidden])').forEach(menu => {
+                    menu.hidden = true;
+                    menu.previousElementSibling?.setAttribute('aria-expanded', 'false');
+                });
+            }
+
+            function toggleHistoryMenu(button, menu) {
+                const wasOpen = !menu.hidden;
+                closeHistoryMenus();
+                if (wasOpen) return;
+                menu.hidden = false;
+                button.setAttribute('aria-expanded', 'true');
+                const rect = button.getBoundingClientRect();
+                const top = rect.bottom + 4 + menu.offsetHeight > window.innerHeight
+                    ? rect.top - menu.offsetHeight - 4
+                    : rect.bottom + 4;
+                menu.style.top = Math.max(8, top) + 'px';
+                menu.style.left = Math.max(8, rect.right - menu.offsetWidth) + 'px';
+                menu.querySelector('button')?.focus();
+            }
+
             function renderHistory() {
+                closeHistoryMenus();
                 const keyword = $('gmReceiptHistorySearch').value.trim().toLowerCase();
-                const filtered = historyData.filter(item =>
+                const searching = keyword.length > 0;
+                const range = historyRange();
+
+                // Sinkronkan tampilan tab, periode, dan hitungan
+                root.querySelectorAll('[data-history-tab]').forEach(button => {
+                    const on = button.dataset.historyTab === historyTab;
+                    button.classList.toggle('is-selected', on);
+                    button.setAttribute('aria-pressed', String(on));
+                });
+                root.querySelectorAll('[data-history-preset]').forEach(button => {
+                    button.classList.toggle('is-selected', button.dataset.historyPreset === historyPreset);
+                });
+                $('gmReceiptHistoryPeriod').hidden = historyTab === 'active';
+                $('gmReceiptHistoryCustom').hidden = historyPreset !== 'custom';
+                $('gmReceiptHistorySection').classList.toggle('is-searching', searching);
+                $('gmReceiptActiveCount').textContent = historyData.filter(item => saleGroup(item) === 'active').length;
+
+                const inTab = item => historyTab === 'all' || saleGroup(item) === historyTab;
+                const inRange = item => !range ||
+                    ((!range.from || saleDay(item) >= range.from) && (!range.to || saleDay(item) <= range.to));
+                const matches = item =>
                     (item.sale_number || '').toLowerCase().includes(keyword) ||
-                    (item.customers?.full_name || '').toLowerCase().includes(keyword)
-                );
+                    (item.customers?.full_name || '').toLowerCase().includes(keyword);
+
+                // Pencarian selalu mencari di semua transaksi, supaya tidak ada yang "hilang".
+                const filtered = historyData.filter(item => searching ? matches(item) : (inTab(item) && inRange(item)));
+                const oldestFirst = historyTab === 'active' && !searching;
+                filtered.sort((a, b) => {
+                    const order = saleDay(a).localeCompare(saleDay(b)) || String(a.sale_number || '').localeCompare(String(b.sale_number || ''));
+                    return oldestFirst ? order : -order;
+                });
+
+                const message = $('gmReceiptHistoryMessage');
+                if (searching) message.textContent = `${filtered.length} hasil pencarian dari semua transaksi.`;
+                else if (historyTab === 'active') message.textContent = `${filtered.length} transaksi perlu ditindaklanjuti, dari yang paling lama.`;
+                else message.textContent = `${filtered.length} transaksi · ` + (range && (range.from || range.to)
+                    ? `${range.from ? formatDate(range.from) : '…'} – ${range.to ? formatDate(range.to) : '…'}`
+                    : 'semua tanggal');
+
                 const body = $('gmReceiptHistoryRows');
                 body.replaceChildren();
                 if (!filtered.length) {
                     const tr = document.createElement('tr'), td = document.createElement('td');
                     td.colSpan = 6;
-                    td.textContent = historyData.length ? 'Transaksi tidak ditemukan.' : 'Belum ada transaksi online.';
+                    td.className = 'hist-empty';
+                    td.textContent = searching ? 'Transaksi tidak ditemukan.'
+                        : !historyData.length ? 'Belum ada transaksi online.'
+                        : historyTab === 'active' ? 'Tidak ada tagihan yang perlu ditindaklanjuti. Semua transaksi sudah lunas atau dibatalkan.'
+                        : 'Tidak ada transaksi pada periode ini.';
                     tr.appendChild(td); body.appendChild(tr); return;
                 }
-                filtered.forEach(item => {
+
+                filtered.slice(0, historyLimit).forEach(item => {
                     const tr = document.createElement('tr');
-                    [formatDate(item.sale_date), item.sale_number || '-', item.customers?.full_name || '-', rupiah(item.total),
-                        item.cancelled_at ? 'Dibatalkan' : statusLabel(item.payment_status)].forEach(value => {
+                    [formatDate(item.sale_date), item.sale_number || '-', item.customers?.full_name || '-', rupiah(item.total)].forEach(value => {
                         const td = document.createElement('td'); td.textContent = value; tr.appendChild(td);
                     });
+
+                    const group = saleGroup(item);
+                    const statusCell = document.createElement('td');
+                    const pill = document.createElement('span');
+                    pill.className = 'history-pill is-' + (group === 'active' ? 'pending' : group);
+                    pill.textContent = item.cancelled_at ? 'Dibatalkan' : statusLabel(item.payment_status);
+                    statusCell.appendChild(pill); tr.appendChild(statusCell);
+
                     const actions = document.createElement('td');
                     actions.className = 'history-actions';
-
-                    const makeButton = (label, className, handler) => {
-                        const button = document.createElement('button');
-                        button.type = 'button'; button.className = className; button.textContent = label;
-                        button.addEventListener('click', handler); actions.appendChild(button);
-                    };
-                    makeButton('Lihat PDF', 'btn light', () => openTransactionPDF(item.id));
-                    if (!item.cancelled_at) {
-                        makeButton('Edit', 'btn light', () => editTransaction(item.id));
-                        makeButton('Batalkan', 'btn light', () => deleteTransaction(item.id, item.sale_number));
-                        if (item.payment_status !== 'paid') {
-                            makeButton('Tandai Lunas', 'btn', () => settleSale(item.id, item.sale_number));
-                        }
-                    } else {
-                        makeButton('Hapus Permanen', 'btn btn-delete', () => deleteCancelledTransaction(item.id, item.sale_number));
+                    if (!item.cancelled_at && item.payment_status !== 'paid') {
+                        const settle = document.createElement('button');
+                        settle.type = 'button'; settle.className = 'btn'; settle.textContent = 'Tandai Lunas';
+                        settle.addEventListener('click', () => settleSale(item.id, item.sale_number));
+                        actions.appendChild(settle);
                     }
+
+                    // Aksi lainnya masuk ke menu titik tiga
+                    const more = document.createElement('div');
+                    more.className = 'history-more';
+                    const toggle = document.createElement('button');
+                    toggle.type = 'button'; toggle.className = 'history-more-btn';
+                    toggle.textContent = '⋯';
+                    toggle.setAttribute('aria-label', `Aksi lainnya untuk ${item.sale_number || 'transaksi'}`);
+                    toggle.setAttribute('aria-haspopup', 'menu');
+                    toggle.setAttribute('aria-expanded', 'false');
+                    const menu = document.createElement('div');
+                    menu.className = 'history-menu'; menu.setAttribute('role', 'menu'); menu.hidden = true;
+                    const addItem = (label, handler, danger) => {
+                        const entry = document.createElement('button');
+                        entry.type = 'button'; entry.setAttribute('role', 'menuitem');
+                        entry.className = danger ? 'is-danger' : '';
+                        entry.textContent = label;
+                        entry.addEventListener('click', () => { closeHistoryMenus(); handler(); });
+                        menu.appendChild(entry);
+                    };
+                    addItem('Lihat PDF', () => openTransactionPDF(item.id));
+                    if (!item.cancelled_at) {
+                        addItem('Edit', () => editTransaction(item.id));
+                        addItem('Batalkan', () => deleteTransaction(item.id, item.sale_number), true);
+                    } else {
+                        addItem('Hapus Permanen', () => deleteCancelledTransaction(item.id, item.sale_number), true);
+                    }
+                    toggle.addEventListener('click', event => { event.stopPropagation(); toggleHistoryMenu(toggle, menu); });
+                    more.append(toggle, menu);
+                    actions.appendChild(more);
                     tr.appendChild(actions); body.appendChild(tr);
                 });
+
+                if (filtered.length > historyLimit) {
+                    const tr = document.createElement('tr'), td = document.createElement('td');
+                    td.colSpan = 6; td.className = 'hist-more-row';
+                    const button = document.createElement('button');
+                    button.type = 'button'; button.className = 'btn light';
+                    button.textContent = `Tampilkan ${Math.min(HISTORY_PAGE_SIZE, filtered.length - historyLimit)} lagi (${historyLimit} dari ${filtered.length})`;
+                    button.addEventListener('click', () => { historyLimit += HISTORY_PAGE_SIZE; renderHistory(); });
+                    td.appendChild(button); tr.appendChild(td); body.appendChild(tr);
+                }
             }
 
             async function loadHistory() {
@@ -580,8 +774,8 @@
                      `).order('sale_number', { ascending: true }).limit(500);
                     if (error) throw error;
                     historyData = data || [];
+                    populateHistoryYears();
                     renderHistory();
-                    $('gmReceiptHistoryMessage').textContent = `Menampilkan ${historyData.length} transaksi.`;
                 } catch (error) {
                     console.error(error);
                     $('gmReceiptHistoryMessage').textContent = 'Riwayat gagal dimuat: ' + (error.message || error);
@@ -1211,7 +1405,22 @@
             $('gmReceiptSaveOnline').addEventListener('click', saveOnline);
             $('gmReceiptWhatsApp').addEventListener('click', sendWhatsApp);
             $('gmReceiptRefreshHistory').addEventListener('click', loadHistory);
-            $('gmReceiptHistorySearch').addEventListener('input', renderHistory);
+            $('gmReceiptHistorySearch').addEventListener('input', () => { historyLimit = HISTORY_PAGE_SIZE; renderHistory(); });
+            root.querySelectorAll('[data-history-tab]').forEach(button => button.addEventListener('click', () => {
+                historyTab = button.dataset.historyTab; historyLimit = HISTORY_PAGE_SIZE; renderHistory();
+            }));
+            root.querySelectorAll('[data-history-preset]').forEach(button => button.addEventListener('click', () => {
+                historyPreset = button.dataset.historyPreset; historyLimit = HISTORY_PAGE_SIZE; renderHistory();
+            }));
+            ['gmReceiptHistoryMonth', 'gmReceiptHistoryYear'].forEach(id => $(id).addEventListener('change', applyMonthYear));
+            ['gmReceiptHistoryFrom', 'gmReceiptHistoryTo'].forEach(id => $(id).addEventListener('change', () => {
+                $('gmReceiptHistoryMonth').value = ''; $('gmReceiptHistoryYear').value = '';
+                historyLimit = HISTORY_PAGE_SIZE; renderHistory();
+            }));
+            root.addEventListener('click', event => { if (!event.target.closest('.history-more')) closeHistoryMenus(); });
+            root.addEventListener('keydown', event => { if (event.key === 'Escape') closeHistoryMenus(); });
+            window.addEventListener('scroll', closeHistoryMenus, true);
+            window.addEventListener('resize', closeHistoryMenus);
             $('receiptShowHistory').addEventListener('click', showHistory);
             $('receiptShowForm').addEventListener('click', () => {
                 showForm();
