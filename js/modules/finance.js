@@ -256,7 +256,8 @@
                                     <label>Tanggal pemasukan *<input type="date" name="income_date" value="${today}" max="${today}" required></label>
                                     <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" placeholder="Contoh: 500000" required></label>
                                     <label>Akun tujuan *<select name="account_id" id="financeIncomeAccountSelect" required><option value="">Memuat akun...</option></select></label>
-                                    <div class="fin-field">
+                                    <label>Metode *<select name="payment_method" required><option value="cash">Tunai</option><option value="bank_transfer">Transfer bank</option><option value="qris">QRIS</option><option value="other">Lainnya</option></select></label>
+                                    <div class="fin-field finance-form-wide">
                                         <div class="fin-field-head"><label for="financeIncomeCategory">Kategori</label><button type="button" class="fin-link" data-finance-manage="income">Kelola</button></div>
                                         <input type="text" id="financeIncomeCategory" name="category" maxlength="60" list="financeIncomeCategoryList" autocomplete="off" placeholder="Pilih atau ketik baru">
                                         <datalist id="financeIncomeCategoryList"></datalist>
@@ -1110,7 +1111,7 @@
                 account_id: accountId,
                 description: String(formData.get('description') || '').trim(),
                 amount,
-                payment_method: formData.get('payment_method'),
+                payment_method: formData.get('payment_method') || 'cash',
                 notes: String(formData.get('notes') || '').trim() || null
             };
 
