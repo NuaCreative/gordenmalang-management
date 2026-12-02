@@ -134,7 +134,7 @@
 .fin-seg-btn:hover{color:var(--fin-ink)}
 .fin-seg-btn.is-selected{background:#fff;color:var(--fin-ink);font-weight:600;box-shadow:0 1px 2px rgba(17,24,39,.08)}
 .fin-custom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.finance-history-filters{display:grid;grid-template-columns:1fr 160px 160px;gap:10px}
+.finance-history-filters{display:grid;grid-template-columns:1fr 150px 130px 170px;gap:10px}
 .finance-history-filters input,.finance-history-filters select{border:1px solid var(--fin-line);background:#fff;border-radius:10px;padding:10px 12px;min-height:44px;font:inherit;color:var(--fin-ink)}
 .finance-history-filters input:focus,.finance-history-filters select:focus{outline:2px solid var(--fin-navy);outline-offset:1px}
 #financeHistoryPanel .fin-table th{background:transparent;border-top:0;padding-left:0;padding-right:0}
@@ -142,3 +142,48 @@
 #financeHistoryPanel .fin-table td.fin-empty,#financeHistoryPanel .fin-table td.finance-empty-cell{padding:48px 0}
 .fin-table .is-pending{color:var(--fin-warn)}
 @media (max-width:720px){.finance-history-filters{grid-template-columns:1fr}}
+
+/* Kategori — kolom isian, label kecil, tombol kelola */
+.fin-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fin-field-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.fin-field-head label{font-size:12px;font-weight:600;color:#374151}
+.fin-field-head .fin-link{padding:0;font-size:12px}
+.finance-form-grid .fin-field input{border:1px solid #d9dbe0;border-radius:9px;padding:10px 12px;font:400 14px inherit;font-family:inherit;background:#fff;color:var(--fin-ink)}
+.fin-tag{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;background:var(--fin-soft);border:1px solid var(--fin-line);color:#374151;font-size:11px;font-weight:600;vertical-align:1px}
+.fin-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Kolom aksi & menu titik tiga */
+.fin-table .fin-actions-col,.fin-table td.fin-actions{width:44px;padding-left:0!important;padding-right:0!important;text-align:right}
+.fin-kebab-wrap{display:inline-block}
+.fin-kebab{display:inline-grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--fin-muted);cursor:pointer}
+.fin-kebab:hover,.fin-kebab[aria-expanded="true"]{background:#f3f3f1;color:var(--fin-ink)}
+.fin-menu{position:fixed;z-index:60;min-width:140px;display:flex;flex-direction:column;padding:6px;background:#fff;border:1px solid var(--fin-line);border-radius:12px;box-shadow:0 10px 28px rgba(17,24,39,.14)}
+.fin-menu button{border:0;background:transparent;text-align:left;padding:10px 12px;min-height:40px;border-radius:8px;font:500 13px inherit;font-family:inherit;color:var(--fin-ink);cursor:pointer}
+.fin-menu button:hover,.fin-menu button:focus-visible{background:var(--fin-soft);outline:none}
+.fin-menu button.is-danger{color:var(--fin-out)}
+.fin-btn.is-danger{background:var(--fin-out);border-color:var(--fin-out);color:#fff}
+.fin-link.is-danger{color:var(--fin-out)}
+
+/* Dialog edit, kelola kategori, konfirmasi */
+.fin-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:22px 24px;border:1px solid var(--fin-line);border-radius:16px;background:#fff;color:var(--fin-ink);box-shadow:0 24px 60px rgba(17,24,39,.22);overflow:auto}
+.fin-dialog.is-small{width:min(420px,calc(100vw - 32px))}
+.fin-dialog::backdrop{background:rgba(17,24,39,.42)}
+.fin-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.fin-dialog h3{margin:0;font-size:16px;letter-spacing:-.01em}
+.fin-dialog-x{border:0;background:transparent;color:var(--fin-muted);font-size:24px;line-height:1;width:36px;height:36px;border-radius:8px;cursor:pointer}
+.fin-dialog-x:hover{background:#f3f3f1;color:var(--fin-ink)}
+.fin-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.fin-confirm-text{margin:10px 0 0;font-size:14px;line-height:1.5;color:#374151}
+.fin-cat-add{display:flex;gap:8px}
+.fin-cat-add input,.fin-cat-rename input{flex:1;min-width:0;border:1px solid #d9dbe0;border-radius:9px;padding:10px 12px;min-height:44px;font:400 14px inherit;font-family:inherit}
+.fin-cat-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column}
+.fin-cat-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #f1f1ef}
+.fin-cat-list li:last-child{border-bottom:0}
+.fin-cat-name{display:flex;flex-direction:column;min-width:0}
+.fin-cat-name strong{font-size:14px;overflow-wrap:anywhere}
+.fin-cat-name small{font-size:12px;color:var(--fin-muted)}
+.fin-cat-actions{display:flex;gap:14px;flex-shrink:0}
+.fin-cat-rename{display:flex;gap:8px;width:100%;flex-wrap:wrap}
+.fin-cat-empty{justify-content:center!important;color:var(--fin-muted);font-size:13px;padding:24px 0!important}
+.fin-cat-hint{margin:12px 0 0;font-size:12px;color:var(--fin-muted)}
+@media (max-width:720px){.fin-dialog{padding:18px 16px}.finance-history-filters{grid-template-columns:1fr}}

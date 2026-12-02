@@ -308,6 +308,31 @@
 
                     </div>
 
+                    <!-- RINGKASAN PER KATEGORI -->
+                    <div class="report-chart-grid">
+
+                        <section class="gm-dashboard-panel report-panel">
+                            <div class="finance-section-heading">
+                                <div>
+                                    <h3>Pemasukan per Kategori</h3>
+                                    <p>Berdasarkan periode yang dipilih di atas.</p>
+                                </div>
+                            </div>
+                            <div id="reportIncomeCategoryBreakdown"></div>
+                        </section>
+
+                        <section class="gm-dashboard-panel report-panel">
+                            <div class="finance-section-heading">
+                                <div>
+                                    <h3>Pengeluaran per Kategori</h3>
+                                    <p>Termasuk biaya yang belum dibayar.</p>
+                                </div>
+                            </div>
+                            <div id="reportExpenseCategoryBreakdown"></div>
+                        </section>
+
+                    </div>
+
                     <!-- RINCIAN PEMASUKAN -->
                     <section class="gm-dashboard-panel report-panel">
 
@@ -348,6 +373,13 @@
                                 </select>
                             </label>
 
+                            <label>
+                                <span>Kategori</span>
+                                <select id="paymentCategory">
+                                    <option value="">Semua kategori</option>
+                                </select>
+                            </label>
+
                             ${resetButton('paymentFilterPanel')}
                         </div>
 
@@ -359,6 +391,7 @@
                                         <th>Tanggal</th>
                                         <th>No. / Referensi</th>
                                         <th>Jenis / Keterangan</th>
+                                        <th>Kategori</th>
                                         <th>Metode</th>
                                         <th>Akun</th>
                                         <th class="numeric">Nominal</th>
@@ -366,7 +399,7 @@
                                 </thead>
 
                                 <tbody id="reportPaymentRows">
-                                    <tr><td colspan="6">Memuat...</td></tr>
+                                    <tr><td colspan="7">Memuat...</td></tr>
                                 </tbody>
 
                             </table>
@@ -405,6 +438,13 @@
                             </label>
 
                             <label>
+                                <span>Kategori</span>
+                                <select id="expenseCategory">
+                                    <option value="">Semua kategori</option>
+                                </select>
+                            </label>
+
+                            <label>
                                 <span>Metode</span>
                                 <select id="expenseMethod">
                                     <option value="">Semua metode</option>
@@ -431,6 +471,7 @@
                                         <th>Tanggal</th>
                                         <th>No. Pengeluaran</th>
                                         <th>Keterangan</th>
+                                        <th>Kategori</th>
                                         <th>Akun</th>
                                         <th>Metode</th>
                                         <th>Status</th>
@@ -439,7 +480,7 @@
                                 </thead>
 
                                 <tbody id="reportExpenseRows">
-                                    <tr><td colspan="7">Memuat...</td></tr>
+                                    <tr><td colspan="8">Memuat...</td></tr>
                                 </tbody>
 
                             </table>
@@ -475,6 +516,7 @@
                 this.data.manualIncomes ||= [];
                 this.data.expenses ||= [];
                 this.data.sales ||= [];
+                this.data.categories ||= [];
 
                 this.renderReport();
 
@@ -1118,6 +1160,15 @@
             this.bindLocalFilters();
 
             // =================================================
+            // RINGKASAN PER KATEGORI
+            // =================================================
+            this.renderCategoryBreakdowns(
+                payments,
+                manualIncomes,
+                expenses
+            );
+
+            // =================================================
             // TABEL
             // =================================================
             this.renderPaymentRows(
@@ -1274,6 +1325,60 @@
         },
 
         // =====================================================
+        // RINGKASAN PER KATEGORI
+        // =====================================================
+        renderCategoryBreakdowns(payments, manualIncomes, expenses) {
+            const finance = window.GMFinance;
+            const root = document.querySelector('.gm-reports');
+
+            if (!root) return;
+
+            const uncategorized = finance.UNCATEGORIZED || 'Tanpa kategori';
+            const incomeTotals = new Map();
+            const expenseTotals = new Map();
+
+            const add = (map, label, amount) => {
+                map.set(label, (map.get(label) || 0) + amount);
+            };
+
+            payments
+                .filter(payment => !finance.isRefund(payment))
+                .forEach(payment => add(
+                    incomeTotals,
+                    'Pembayaran pelanggan',
+                    Math.abs(Number(payment.amount) || 0)
+                ));
+
+            manualIncomes.forEach(item => add(
+                incomeTotals,
+                finance.categoryName(item.category_id) || uncategorized,
+                Math.abs(Number(item.amount) || 0)
+            ));
+
+            expenses.forEach(expense => add(
+                expenseTotals,
+                finance.categoryName(expense.category_id) || uncategorized,
+                Math.abs(Number(expense.amount) || 0)
+            ));
+
+            const toRows = map => [...map]
+                .map(([label, amount]) => ({ label, amount }))
+                .sort((a, b) => b.amount - a.amount);
+
+            finance.renderBreakdown(
+                root.querySelector('#reportIncomeCategoryBreakdown'),
+                toRows(incomeTotals),
+                'Belum ada pemasukan pada periode ini.'
+            );
+
+            finance.renderBreakdown(
+                root.querySelector('#reportExpenseCategoryBreakdown'),
+                toRows(expenseTotals),
+                'Belum ada pengeluaran pada periode ini.'
+            );
+        },
+
+        // =====================================================
         // EVENT FILTER LOKAL
         // =====================================================
         bindLocalFilters() {
@@ -1317,7 +1422,8 @@
                     'paymentFrom',
                     'paymentTo',
                     'paymentMethod',
-                    'paymentAccount'
+                    'paymentAccount',
+                    'paymentCategory'
                 ].includes(id)) {
                     this.tablePages.payment = 1;
                     this.applyTableFilters();
@@ -1329,7 +1435,8 @@
                     'expenseTo',
                     'expenseAccount',
                     'expenseMethod',
-                    'expenseStatus'
+                    'expenseStatus',
+                    'expenseCategory'
                 ].includes(id)) {
                     this.tablePages.expense = 1;
                     this.applyTableFilters();
@@ -1436,6 +1543,27 @@
             ].forEach(id => {
                 fillSelect(id, accounts, 'Semua akun');
             });
+
+            // Kategori: kategori yang dibuat pengguna + kategori otomatis
+            const uncategorized = finance.UNCATEGORIZED || 'Tanpa kategori';
+            const categoryNames = kind => (this.data.categories || [])
+                .filter(category => category.kind === kind)
+                .map(category => category.name);
+
+            const incomeCategories = [
+                'Pembayaran pelanggan',
+                'Pengembalian dana',
+                ...categoryNames('income'),
+                ...(this.data.manualIncomes.some(item => !item.category_id) ? [uncategorized] : [])
+            ];
+
+            const expenseCategories = [
+                ...categoryNames('expense'),
+                ...(this.data.expenses.some(item => !item.category_id) ? [uncategorized] : [])
+            ];
+
+            fillSelect('paymentCategory', incomeCategories, 'Semua kategori');
+            fillSelect('expenseCategory', expenseCategories, 'Semua kategori');
         },
 
         // =====================================================
@@ -1455,6 +1583,7 @@
                 const to = root.querySelector(`#${prefix}To`)?.value || '';
                 const method = root.querySelector(`#${prefix}Method`)?.value || '';
                 const account = root.querySelector(`#${prefix}Account`)?.value || '';
+                const category = root.querySelector(`#${prefix}Category`)?.value || '';
                 const status = isExpense
                     ? root.querySelector('#expenseStatus')?.value || ''
                     : '';
@@ -1464,6 +1593,7 @@
                     const date = row.dataset.date || '';
                     const rowMethod = row.dataset.method || '';
                     const rowAccount = row.dataset.account || '';
+                    const rowCategory = row.dataset.category || '';
                     const rowStatus = row.dataset.status || '';
                     const text = row.textContent.toLocaleLowerCase('id');
 
@@ -1473,6 +1603,7 @@
                         (!to || date <= to) &&
                         (!method || rowMethod === method) &&
                         (!account || rowAccount === account) &&
+                        (!category || rowCategory === category) &&
                         (
                             !status ||
                             (status === 'paid' && rowStatus === 'paid') ||
@@ -1738,6 +1869,9 @@
                             accountMap.get(
                                 String(payment.financial_account_id)
                             ) || 'Belum dialokasikan',
+                        category: refund
+                            ? 'Pengembalian dana'
+                            : 'Pembayaran pelanggan',
                         amount: Math.abs(Number(payment.amount) || 0),
                         negative: refund
                     };
@@ -1753,6 +1887,9 @@
                     account:
                         accountMap.get(String(item.account_id)) ||
                         'Akun tidak aktif / tidak diketahui',
+                    category:
+                        window.GMFinance.categoryName(item.category_id) ||
+                        window.GMFinance.UNCATEGORIZED,
                     amount: Math.abs(Number(item.amount) || 0),
                     negative: false
                 }))
@@ -1766,6 +1903,7 @@
                         data-date="${escapeHTML(String(row.date || '').slice(0, 10))}"
                         data-method="${escapeHTML(row.method || '')}"
                         data-account="${escapeHTML(row.account || '')}"
+                        data-category="${escapeHTML(row.category || '')}"
                     >
                         <td>
                             ${escapeHTML(window.GMFinance.formatDate(row.date))}
@@ -1774,6 +1912,8 @@
                         <td>${escapeHTML(row.reference)}</td>
 
                         <td>${escapeHTML(row.kind)}</td>
+
+                        <td>${escapeHTML(row.category || '—')}</td>
 
                         <td>${escapeHTML(row.method)}</td>
 
@@ -1787,7 +1927,7 @@
                 `).join('')
                 : `
                     <tr>
-                        <td colspan="6" class="finance-empty-cell">
+                        <td colspan="7" class="finance-empty-cell">
                             Tidak ada pemasukan pada periode ini.
                         </td>
                     </tr>
@@ -1825,11 +1965,16 @@
                             expense.payment_method
                         );
 
+                    const category =
+                        window.GMFinance.categoryName(expense.category_id) ||
+                        window.GMFinance.UNCATEGORIZED;
+
                     return `
                         <tr
                             data-date="${escapeHTML(String(expense.expense_date || '').slice(0, 10))}"
                             data-method="${escapeHTML(method)}"
                             data-account="${escapeHTML(account)}"
+                            data-category="${escapeHTML(category)}"
                             data-status="${paid ? 'paid' : 'unpaid'}"
                         >
                             <td>
@@ -1851,6 +1996,8 @@
                                     '—'
                                 )}
                             </td>
+
+                            <td>${escapeHTML(category)}</td>
 
                             <td>${escapeHTML(account)}</td>
 
@@ -1876,7 +2023,7 @@
                 }).join('')
                 : `
                     <tr>
-                        <td colspan="7" class="finance-empty-cell">
+                        <td colspan="8" class="finance-empty-cell">
                             Tidak ada pengeluaran pada periode ini.
                         </td>
                     </tr>

@@ -65,6 +65,13 @@
         refund_payment: 'Pengembalian dana'
     }[String(type || '').toLowerCase()] || type || 'Pembayaran');
 
+    const UNCATEGORIZED = 'Tanpa kategori';
+    const SYSTEM_PAYMENT = 'sys:payment';
+    const SYSTEM_REFUND = 'sys:refund';
+
+    const normalizeName = value => String(value ?? '').trim().replace(/\s+/g, ' ');
+    const nameKey = value => normalizeName(value).toLocaleLowerCase('id');
+
     function getClient() {
         return window.gmSupabase || window.supabaseClient || null;
     }
@@ -209,6 +216,11 @@
         historyPageSize: 10,
 
         accounts: [],
+        categories: [],
+        categoriesReady: true,
+        editing: null,
+        manageKind: 'expense',
+        renamingCategoryId: null,
         payments: [],
         manualIncomes: [],
         expenses: [],
@@ -244,6 +256,11 @@
                                     <label>Tanggal pemasukan *<input type="date" name="income_date" value="${today}" max="${today}" required></label>
                                     <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" placeholder="Contoh: 500000" required></label>
                                     <label>Akun tujuan *<select name="account_id" id="financeIncomeAccountSelect" required><option value="">Memuat akun...</option></select></label>
+                                    <div class="fin-field">
+                                        <div class="fin-field-head"><label for="financeIncomeCategory">Kategori</label><button type="button" class="fin-link" data-finance-manage="income">Kelola</button></div>
+                                        <input type="text" id="financeIncomeCategory" name="category" maxlength="60" list="financeIncomeCategoryList" autocomplete="off" placeholder="Pilih atau ketik baru">
+                                        <datalist id="financeIncomeCategoryList"></datalist>
+                                    </div>
                                     <label class="finance-form-wide">Sumber / keterangan *<input type="text" name="description" maxlength="200" placeholder="Contoh: setoran tabungan, tambahan modal" required></label>
                                 </div>
                                 <div class="finance-form-footer"><small>Pemasukan ini menambah saldo dan laporan arus kas. Jangan catat transfer antar rekening sendiri sebagai pemasukan.</small><button type="submit" class="fin-btn is-primary">Simpan Pemasukan</button></div>
@@ -270,6 +287,11 @@
                                     <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" placeholder="Contoh: 150000" required></label>
                                     <label>Akun pembayaran *<select name="account_id" id="financeAccountSelect" required><option value="">Memuat akun...</option></select></label>
                                     <label>Status pembayaran *<select name="payment_status" required><option value="paid">Sudah dibayar</option><option value="unpaid">Belum dibayar</option></select></label>
+                                    <div class="fin-field finance-form-wide">
+                                        <div class="fin-field-head"><label for="financeExpenseCategory">Kategori</label><button type="button" class="fin-link" data-finance-manage="expense">Kelola kategori</button></div>
+                                        <input type="text" id="financeExpenseCategory" name="category" maxlength="60" list="financeExpenseCategoryList" autocomplete="off" placeholder="Pilih atau ketik untuk membuat kategori baru">
+                                        <datalist id="financeExpenseCategoryList"></datalist>
+                                    </div>
                                     <label class="finance-form-wide">Keterangan *<input type="text" name="description" maxlength="200" placeholder="Contoh: pembelian kain, ongkos kirim, listrik" required></label>
                                 </div>
                                 <div class="finance-form-footer"><small>Pengeluaran berstatus belum dibayar tidak mengurangi saldo akun sampai dibayar.</small><button type="submit" class="fin-btn is-primary">Simpan Pengeluaran</button></div>
@@ -316,10 +338,56 @@
                                 <input type="search" id="financeHistorySearch" placeholder="Cari nomor, keterangan, akun..." aria-label="Cari transaksi keuangan">
                                 <select id="financeAccountFilter" aria-label="Filter akun"><option value="all">Semua akun</option></select>
                                 <select id="financeTypeFilter" aria-label="Jenis transaksi"><option value="all">Semua jenis</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select>
+                                <select id="financeCategoryFilter" aria-label="Filter kategori"><option value="all">Semua kategori</option></select>
                             </div>
                         </div>
-                        <div class="finance-table-wrap"><table class="fin-table finance-table"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th class="numeric">Nominal</th></tr></thead><tbody id="financeHistory"><tr><td colspan="4" class="fin-empty">Memuat riwayat...</td></tr></tbody></table></div>
+                        <div class="finance-table-wrap"><table class="fin-table finance-table"><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Akun</th><th class="numeric">Nominal</th><th class="fin-actions-col"><span class="fin-sr">Aksi</span></th></tr></thead><tbody id="financeHistory"><tr><td colspan="5" class="fin-empty">Memuat riwayat...</td></tr></tbody></table></div>
                     </section>
+
+                    <dialog id="financeEditDialog" class="fin-dialog" aria-labelledby="financeEditTitle">
+                        <form id="financeEditForm" novalidate>
+                            <div class="fin-dialog-head"><h3 id="financeEditTitle">Edit catatan</h3><button type="button" class="fin-dialog-x" data-finance-dialog-close aria-label="Tutup">×</button></div>
+                            <div class="finance-form-grid">
+                                <label>Tanggal *<input type="date" name="date" max="${today}" required></label>
+                                <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" required></label>
+                                <label>Akun *<select name="account_id" id="financeEditAccount" required></select></label>
+                                <label id="financeEditStatusField">Status pembayaran *<select name="payment_status"><option value="paid">Sudah dibayar</option><option value="unpaid">Belum dibayar</option></select></label>
+                                <div class="fin-field finance-form-wide">
+                                    <div class="fin-field-head"><label for="financeEditCategory">Kategori</label></div>
+                                    <input type="text" id="financeEditCategory" name="category" maxlength="60" list="financeEditCategoryList" autocomplete="off" placeholder="Pilih atau ketik untuk membuat kategori baru">
+                                    <datalist id="financeEditCategoryList"></datalist>
+                                </div>
+                                <label class="finance-form-wide">Keterangan *<input type="text" name="description" maxlength="200" required></label>
+                            </div>
+                            <p id="financeEditMessage" class="finance-form-message" role="status" aria-live="polite"></p>
+                            <div class="fin-dialog-actions">
+                                <button type="button" class="fin-btn" data-finance-dialog-close>Batal</button>
+                                <button type="submit" class="fin-btn is-primary">Simpan perubahan</button>
+                            </div>
+                        </form>
+                    </dialog>
+
+                    <dialog id="financeCategoryDialog" class="fin-dialog" aria-labelledby="financeCategoryTitle">
+                        <div class="fin-dialog-head"><h3 id="financeCategoryTitle">Kelola kategori</h3><button type="button" class="fin-dialog-x" data-finance-dialog-close aria-label="Tutup">×</button></div>
+                        <form id="financeCategoryAddForm" class="fin-cat-add">
+                            <input type="text" name="name" maxlength="60" placeholder="Nama kategori baru" aria-label="Nama kategori baru" autocomplete="off" required>
+                            <button type="submit" class="fin-btn is-primary">Tambah</button>
+                        </form>
+                        <p id="financeCategoryMessage" class="finance-form-message" role="status" aria-live="polite"></p>
+                        <ul id="financeCategoryList" class="fin-cat-list"></ul>
+                        <p class="fin-cat-hint">Menghapus kategori tidak menghapus catatan. Catatan yang memakainya menjadi “Tanpa kategori”.</p>
+                    </dialog>
+
+                    <dialog id="financeConfirmDialog" class="fin-dialog is-small" aria-labelledby="financeConfirmTitle">
+                        <form method="dialog">
+                            <h3 id="financeConfirmTitle">Konfirmasi</h3>
+                            <p id="financeConfirmText" class="fin-confirm-text"></p>
+                            <div class="fin-dialog-actions">
+                                <button type="submit" value="cancel" class="fin-btn">Batal</button>
+                                <button type="submit" value="ok" class="fin-btn is-danger" id="financeConfirmOk">Hapus</button>
+                            </div>
+                        </form>
+                    </dialog>
                 </section>
             `;
         },
@@ -345,7 +413,7 @@
                 .select('id,sale_number,customer_id,sale_date,total,payment_status,cancelled_at')
                 .order('sale_date', { ascending: false }));
 
-            const [accountResult, payments, manualIncomes, expenses, sales] = await Promise.all([
+            const [accountResult, payments, manualIncomes, expenses, sales, categoryResult] = await Promise.all([
                 client.from('financial_accounts')
                     .select('*')
                     .eq('is_active', true)
@@ -353,10 +421,22 @@
                 fetchPayments(),
                 fetchManualIncomes(),
                 fetchExpenses(),
-                fetchSales()
+                fetchSales(),
+                client.from('finance_categories')
+                    .select('*')
+                    .order('name')
             ]);
 
             if (accountResult.error) throw accountResult.error;
+            if (categoryResult.error) {
+                // Tabel kategori belum dibuat: halaman tetap berjalan tanpa kategori.
+                console.warn('Kategori keuangan belum tersedia:', categoryResult.error);
+                this.categories = [];
+                this.categoriesReady = false;
+            } else {
+                this.categories = categoryResult.data || [];
+                this.categoriesReady = true;
+            }
             this.accounts = accountResult.data || [];
             this.payments = payments;
             this.manualIncomes = manualIncomes;
@@ -368,6 +448,7 @@
         getSnapshot() {
             return {
                 accounts: [...this.accounts],
+                categories: [...this.categories],
                 payments: [...this.payments],
                 manualIncomes: [...this.manualIncomes],
                 expenses: [...this.expenses],
@@ -380,11 +461,15 @@
             try {
                 await this.loadData();
                 this.populateAccountControls();
+                this.populateCategoryControls();
                 this.renderCurrentPeriod();
                 this.renderAccounts();
                 this.renderLedgers();
                 this.renderHistory();
-                this.showMessage('');
+                this.showMessage(this.categoriesReady
+                    ? ''
+                    : 'Fitur kategori belum aktif di database. Jalankan file kategori_keuangan.sql di Supabase terlebih dahulu.',
+                !this.categoriesReady);
             } catch (error) {
                 console.error('Gagal memuat Keuangan:', error);
                 this.showMessage('Data keuangan gagal dimuat: ' + error.message, true);
@@ -392,10 +477,42 @@
             }
         },
 
+        // Muat ulang data dan gambar ulang tanpa menutup formulir yang sedang terbuka.
+        async refreshAll() {
+            await this.loadData();
+            this.populateAccountControls();
+            this.populateCategoryControls();
+            this.renderCurrentPeriod();
+            this.renderAccounts();
+            this.renderLedgers();
+            this.renderHistory();
+            if (document.getElementById('financeCategoryDialog')?.open) this.renderCategoryManager();
+        },
+
         bindEvents() {
             const root = document.querySelector('.gm-finance');
             if (!root || root.dataset.eventsBound === 'true') return;
             root.dataset.eventsBound = 'true';
+
+            if (!window.__gmFinanceGlobalBound) {
+                window.__gmFinanceGlobalBound = true;
+                const closeMenus = () => document.querySelectorAll('.gm-finance .fin-menu').forEach(menu => {
+                    menu.hidden = true;
+                    menu.parentElement?.querySelector('[data-finance-menu]')?.setAttribute('aria-expanded', 'false');
+                });
+                document.addEventListener('click', event => {
+                    if (!event.target.closest('.fin-kebab-wrap')) closeMenus();
+                });
+                document.addEventListener('keydown', event => {
+                    if (event.key === 'Escape') closeMenus();
+                });
+                // Abaikan event scroll yang datang tepat setelah menu dibuka
+                // (mis. dari gulir otomatis ke tombol) agar menu tidak langsung menutup.
+                window.addEventListener('scroll', () => {
+                    if (Date.now() - (window.__gmFinanceMenuOpenedAt || 0) > 300) closeMenus();
+                }, true);
+                window.addEventListener('resize', closeMenus);
+            }
 
             const expenseForm = root.querySelector('#financeExpenseForm');
             expenseForm?.addEventListener('submit', event => this.saveExpense(event));
@@ -403,10 +520,32 @@
             incomeForm?.addEventListener('submit', event => this.saveManualIncome(event));
 
             root.addEventListener('submit', event => {
-                const form = event.target.closest('.finance-opening-form');
-                if (!form) return;
-                event.preventDefault();
-                this.saveOpeningBalance(form);
+                const form = event.target;
+                if (!(form instanceof HTMLFormElement)) return;
+
+                if (form.classList.contains('finance-opening-form')) {
+                    event.preventDefault();
+                    this.saveOpeningBalance(form);
+                } else if (form.id === 'financeEditForm') {
+                    event.preventDefault();
+                    this.saveEdit(form);
+                } else if (form.id === 'financeCategoryAddForm') {
+                    event.preventDefault();
+                    this.addCategory(form);
+                } else if (form.classList.contains('fin-cat-rename')) {
+                    event.preventDefault();
+                    this.renameCategory(form);
+                }
+            });
+
+            // Klik di luar kotak dialog (pada latar belakang) menutupnya.
+            root.addEventListener('click', event => {
+                const dialog = event.target;
+                if (!(dialog instanceof HTMLDialogElement) || dialog.id === 'financeConfirmDialog') return;
+                const rect = dialog.getBoundingClientRect();
+                const outside = event.clientX < rect.left || event.clientX > rect.right ||
+                    event.clientY < rect.top || event.clientY > rect.bottom;
+                if (outside) dialog.close();
             });
 
             root.addEventListener('click', event => {
@@ -418,6 +557,53 @@
                 }
                 const button = event.target.closest('button');
                 if (!button || !root.contains(button)) return;
+
+                if (button.hasAttribute('data-finance-menu')) {
+                    this.toggleRowMenu(button);
+                    return;
+                }
+
+                if (button.dataset.financeEdit) {
+                    const [kind, id] = button.dataset.financeEdit.split(':');
+                    this.closeRowMenus();
+                    this.openEdit(kind, id);
+                    return;
+                }
+
+                if (button.dataset.financeDelete) {
+                    const [kind, id] = button.dataset.financeDelete.split(':');
+                    this.closeRowMenus();
+                    this.deleteRecord(kind, id);
+                    return;
+                }
+
+                if (button.hasAttribute('data-finance-dialog-close')) {
+                    button.closest('dialog')?.close();
+                    return;
+                }
+
+                if (button.dataset.financeManage) {
+                    this.openCategoryManager(button.dataset.financeManage);
+                    return;
+                }
+
+                if (button.dataset.financeCatRename) {
+                    this.renamingCategoryId = button.dataset.financeCatRename;
+                    this.renderCategoryManager();
+                    document.querySelector('#financeCategoryList .fin-cat-rename input')?.focus();
+                    return;
+                }
+
+                if (button.hasAttribute('data-finance-cat-rename-cancel')) {
+                    this.renamingCategoryId = null;
+                    this.renderCategoryManager();
+                    return;
+                }
+
+                if (button.dataset.financeCatDelete) {
+                    this.deleteCategory(button.dataset.financeCatDelete);
+                    return;
+                }
 
                 if (button.dataset.financeEditOpening) {
                     const card = button.closest('.finance-account-card');
@@ -493,7 +679,7 @@
                 if (event.target.id === 'financeHistorySearch') { this.historyPage = 1; this.renderHistory(); }
             });
             root.addEventListener('change', event => {
-                if (['financeTypeFilter', 'financeAccountFilter'].includes(event.target.id)) {
+                if (['financeTypeFilter', 'financeAccountFilter', 'financeCategoryFilter'].includes(event.target.id)) {
                     this.historyPage = 1;
                     this.renderHistory();
                 }
@@ -591,6 +777,83 @@
             }
         },
 
+        categoriesOf(kind) {
+            return this.categories
+                .filter(category => category.kind === kind)
+                .sort((a, b) => String(a.name).localeCompare(String(b.name), 'id'));
+        },
+
+        categoryName(id) {
+            if (id === null || id === undefined || id === '') return '';
+            const found = this.categories.find(category => String(category.id) === String(id));
+            return found ? found.name : '';
+        },
+
+        findCategory(kind, name) {
+            const key = nameKey(name);
+            if (!key) return null;
+            return this.categories.find(category =>
+                category.kind === kind && nameKey(category.name) === key
+            ) || null;
+        },
+
+        categoryUsage(category) {
+            const records = category.kind === 'income' ? this.manualIncomes : this.expenses;
+            return records.filter(record => String(record.category_id || '') === String(category.id)).length;
+        },
+
+        // Mengembalikan id kategori; membuat kategori baru bila namanya belum ada.
+        async ensureCategory(kind, rawName) {
+            const name = normalizeName(rawName);
+            if (!name || !this.categoriesReady) return null;
+
+            const existing = this.findCategory(kind, name);
+            if (existing) return existing.id;
+
+            const client = getClient();
+            const { data, error } = await client
+                .from('finance_categories')
+                .insert({ kind, name })
+                .select('*')
+                .single();
+
+            if (error) {
+                if (error.code === '23505') {
+                    // Kategori yang sama baru dibuat dari tempat lain: muat ulang dan pakai itu.
+                    const reload = await client.from('finance_categories').select('*').order('name');
+                    if (!reload.error) this.categories = reload.data || [];
+                    const again = this.findCategory(kind, name);
+                    if (again) return again.id;
+                }
+                throw error;
+            }
+
+            this.categories = [...this.categories, data];
+            this.populateCategoryControls();
+            return data.id;
+        },
+
+        populateCategoryControls() {
+            const options = kind => this.categoriesOf(kind)
+                .map(category => `<option value="${escapeHTML(category.name)}"></option>`).join('');
+            const incomeList = document.getElementById('financeIncomeCategoryList');
+            const expenseList = document.getElementById('financeExpenseCategoryList');
+            if (incomeList) incomeList.innerHTML = options('income');
+            if (expenseList) expenseList.innerHTML = options('expense');
+
+            const filter = document.getElementById('financeCategoryFilter');
+            if (filter) {
+                const current = filter.value || 'all';
+                const groupOptions = kind => this.categoriesOf(kind)
+                    .map(category => `<option value="${escapeHTML(category.id)}">${escapeHTML(category.name)}</option>`).join('');
+                filter.innerHTML = '<option value="all">Semua kategori</option>' +
+                    `<optgroup label="Pemasukan"><option value="${SYSTEM_PAYMENT}">Pembayaran pelanggan</option>${groupOptions('income')}</optgroup>` +
+                    `<optgroup label="Pengeluaran">${groupOptions('expense')}<option value="${SYSTEM_REFUND}">Pengembalian dana</option></optgroup>` +
+                    `<option value="none">${UNCATEGORIZED}</option>`;
+                filter.value = [...filter.options].some(option => option.value === current) ? current : 'all';
+            }
+        },
+
         renderCurrentPeriod() {
             const range = this.getMonthRange();
 
@@ -657,6 +920,7 @@
                     date: income.income_date,
                     description: income.description || 'Pemasukan manual',
                     meta: 'Pemasukan manual',
+                    category: this.categoryName(income.category_id),
                     accountId: income.account_id,
                     amount: Math.abs(Number(income.amount) || 0)
                 }))
@@ -674,6 +938,7 @@
                 ...this.expenses.map(expense => ({
                     date: expense.expense_date,
                     description: expense.description || expense.notes || 'Pengeluaran',
+                    category: this.categoryName(expense.category_id),
                     status: isPaid(expense.payment_status) ? 'Dibayar' : 'Belum dibayar',
                     accountId: expense.account_id,
                     amount: Math.abs(Number(expense.amount) || 0),
@@ -689,7 +954,7 @@
                 ? incomes.slice(0, LIMIT).map(row => `
                     <tr>
                         <td class="fin-muted">${escapeHTML(formatDate(row.date))}</td>
-                        <td>${escapeHTML(row.description)}<small>${escapeHTML(row.meta)}</small></td>
+                        <td>${escapeHTML(row.description)}<small>${escapeHTML([row.meta, row.category].filter(Boolean).join(' · '))}</small></td>
                         <td class="fin-muted">${escapeHTML(accountName(row.accountId))}</td>
                         <td class="numeric is-positive">${escapeHTML(money(row.amount))}</td>
                     </tr>`).join('')
@@ -699,7 +964,7 @@
                 ? outgoing.slice(0, LIMIT).map(row => `
                     <tr>
                         <td class="fin-muted">${escapeHTML(formatDate(row.date))}</td>
-                        <td>${escapeHTML(row.description)}<small>${escapeHTML(accountName(row.accountId))}</small></td>
+                        <td>${escapeHTML(row.description)}<small>${escapeHTML([accountName(row.accountId), row.category].filter(Boolean).join(' · '))}</small></td>
                         <td><span class="fin-pill ${row.paid ? 'is-paid' : 'is-pending'}">${escapeHTML(row.status)}</span></td>
                         <td class="numeric ${row.paid ? 'is-negative' : 'fin-muted'}">${escapeHTML(money(row.amount))}</td>
                     </tr>`).join('')
@@ -786,6 +1051,8 @@
             if (submitButton) submitButton.disabled = true;
             if (message) message.textContent = 'Menyimpan pengeluaran...';
             try {
+                const categoryId = await this.ensureCategory('expense', formData.get('category'));
+                if (this.categoriesReady) record.category_id = categoryId;
                 const { error } = await client.from('expenses').insert(record);
                 if (error) throw error;
 
@@ -850,6 +1117,8 @@
             if (submitButton) submitButton.disabled = true;
             if (message) message.textContent = 'Menyimpan pemasukan...';
             try {
+                const categoryId = await this.ensureCategory('income', formData.get('category'));
+                if (this.categoriesReady) record.category_id = categoryId;
                 const { error } = await client.from('income_entries').insert(record);
                 if (error) throw error;
 
@@ -1111,6 +1380,7 @@
 
             const typeFilter = document.getElementById('financeTypeFilter')?.value || 'all';
             const accountFilter = document.getElementById('financeAccountFilter')?.value || 'all';
+            const categoryFilter = document.getElementById('financeCategoryFilter')?.value || 'all';
 
             const accountMap = new Map(
                 this.accounts.map(account => [
@@ -1144,6 +1414,8 @@
                             || 'Belum dialokasikan',
                         method: methodLabel(payment.payment_method),
                         status: refund ? 'Pengembalian dana' : 'Tercatat',
+                        categoryKey: refund ? SYSTEM_REFUND : SYSTEM_PAYMENT,
+                        category: '',
                         amount: paymentFlow(payment),
                         paid: true
                     };
@@ -1162,6 +1434,10 @@
                         || 'Akun tidak aktif / tidak diketahui',
                     method: methodLabel(income.payment_method),
                     status: 'Tercatat',
+                    source: 'income',
+                    id: income.id,
+                    categoryKey: income.category_id ? String(income.category_id) : 'none',
+                    category: this.categoryName(income.category_id),
                     amount: Math.abs(Number(income.amount) || 0),
                     paid: true
                 })),
@@ -1182,6 +1458,10 @@
                             || 'Akun tidak aktif / tidak diketahui',
                         method: methodLabel(expense.payment_method),
                         status: paid ? 'Dibayar' : 'Belum dibayar',
+                        source: 'expense',
+                        id: expense.id,
+                        categoryKey: expense.category_id ? String(expense.category_id) : 'none',
+                        category: this.categoryName(expense.category_id),
                         amount: paid
                             ? -Math.abs(Number(expense.amount) || 0)
                             : 0,
@@ -1192,10 +1472,12 @@
                 .filter(row => insideRange(row.date, range.start, range.end))
                 .filter(row => typeFilter === 'all' || row.direction === typeFilter)
                 .filter(row => accountFilter === 'all' || row.accountId === accountFilter)
+                .filter(row => categoryFilter === 'all' || row.categoryKey === categoryFilter)
                 .filter(row => !search || [
                     row.type,
                     row.reference,
                     row.description,
+                    row.category,
                     row.account,
                     row.method,
                     row.status
@@ -1206,7 +1488,7 @@
             this.setText('financeHistorySubtitle', `${formatDate(range.start)} – ${formatDate(range.end)} · ${rows.length.toLocaleString('id-ID')} catatan`);
 
             if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="4" class="finance-empty-cell">Tidak ada catatan yang cocok dengan periode dan filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="finance-empty-cell">Tidak ada catatan yang cocok dengan periode dan filter.</td></tr>`;
                 this.renderHistoryPagination(0);
                 return;
             }
@@ -1233,12 +1515,28 @@
                         ? 'is-income'
                         : 'is-expense';
 
+                const categoryTag = row.category
+                    ? `<span class="fin-tag">${escapeHTML(row.category)}</span>`
+                    : '';
+                const actions = row.source
+                    ? `<div class="fin-kebab-wrap">
+                            <button type="button" class="fin-kebab" data-finance-menu aria-haspopup="true" aria-expanded="false" aria-label="Aksi untuk ${escapeHTML(row.description)}">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+                            </button>
+                            <div class="fin-menu" role="menu" hidden>
+                                <button type="button" role="menuitem" data-finance-edit="${row.source}:${escapeHTML(row.id)}">Edit</button>
+                                <button type="button" role="menuitem" class="is-danger" data-finance-delete="${row.source}:${escapeHTML(row.id)}">Hapus</button>
+                            </div>
+                        </div>`
+                    : '';
+
                 return `
                     <tr>
                         <td class="fin-muted">${escapeHTML(formatDate(row.date))}</td>
-                        <td>${escapeHTML(row.description)}<small>${escapeHTML(row.type)}${row.reference && row.reference !== '—' ? ' · ' + escapeHTML(row.reference) : ''}</small></td>
+                        <td>${escapeHTML(row.description)}<small>${categoryTag}${escapeHTML(row.type)}${row.reference && row.reference !== '—' ? ' · ' + escapeHTML(row.reference) : ''}</small></td>
                         <td class="fin-muted">${escapeHTML(row.account)}<small>${escapeHTML(row.method)}</small></td>
                         <td class="numeric ${amountClass} ${!row.paid && row.direction === 'expense' ? 'is-pending' : ''}">${escapeHTML(amountLabel)}</td>
+                        <td class="fin-actions">${actions}</td>
                     </tr>
                 `;
             }).join('');
@@ -1318,6 +1616,359 @@
             `;
         },
 
+        // ---------------------------------------------------
+        // Menu aksi baris riwayat
+        // ---------------------------------------------------
+        closeRowMenus() {
+            document.querySelectorAll('.gm-finance .fin-menu').forEach(menu => {
+                menu.hidden = true;
+                menu.parentElement?.querySelector('[data-finance-menu]')?.setAttribute('aria-expanded', 'false');
+            });
+        },
+
+        toggleRowMenu(button) {
+            const menu = button.parentElement?.querySelector('.fin-menu');
+            if (!menu) return;
+            const willOpen = menu.hidden;
+            this.closeRowMenus();
+            if (!willOpen) return;
+
+            menu.hidden = false;
+            window.__gmFinanceMenuOpenedAt = Date.now();
+            button.setAttribute('aria-expanded', 'true');
+
+            // Posisi tetap agar tidak terpotong oleh tabel yang bisa digulir.
+            const rect = button.getBoundingClientRect();
+            const width = menu.offsetWidth || 140;
+            const height = menu.offsetHeight || 90;
+            const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+            const top = rect.bottom + height + 8 > window.innerHeight
+                ? Math.max(8, rect.top - height - 4)
+                : rect.bottom + 4;
+            menu.style.left = left + 'px';
+            menu.style.top = top + 'px';
+            menu.querySelector('button')?.focus({ preventScroll: true });
+        },
+
+        // ---------------------------------------------------
+        // Konfirmasi
+        // ---------------------------------------------------
+        confirmAction({ title, text, okLabel = 'Hapus' }) {
+            const dialog = document.getElementById('financeConfirmDialog');
+            if (!dialog) return Promise.resolve(window.confirm(text));
+            this.setText('financeConfirmTitle', title);
+            this.setText('financeConfirmText', text);
+            this.setText('financeConfirmOk', okLabel);
+            dialog.returnValue = '';
+            return new Promise(resolve => {
+                dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), { once: true });
+                dialog.showModal();
+            });
+        },
+
+        // ---------------------------------------------------
+        // Edit catatan manual
+        // ---------------------------------------------------
+        findRecord(kind, id) {
+            const list = kind === 'income' ? this.manualIncomes : this.expenses;
+            return list.find(record => String(record.id) === String(id)) || null;
+        },
+
+        openEdit(kind, id) {
+            const record = this.findRecord(kind, id);
+            const dialog = document.getElementById('financeEditDialog');
+            const form = document.getElementById('financeEditForm');
+            if (!record || !dialog || !form) return;
+
+            this.editing = { kind, id: String(id) };
+            this.setText('financeEditTitle', kind === 'income' ? 'Edit pemasukan' : 'Edit pengeluaran');
+
+            const accountSelect = document.getElementById('financeEditAccount');
+            if (accountSelect) {
+                const current = String(record.account_id || '');
+                accountSelect.innerHTML = '<option value="">Pilih akun</option>' + this.accounts.map(account =>
+                    `<option value="${escapeHTML(account.id)}">${escapeHTML(account.account_name)}</option>`
+                ).join('');
+                accountSelect.value = this.accounts.some(account => String(account.id) === current) ? current : '';
+            }
+
+            const list = document.getElementById('financeEditCategoryList');
+            if (list) {
+                list.innerHTML = this.categoriesOf(kind)
+                    .map(category => `<option value="${escapeHTML(category.name)}"></option>`).join('');
+            }
+
+            form.elements.date.value = dateKey(kind === 'income' ? record.income_date : record.expense_date);
+            form.elements.amount.value = Math.abs(Number(record.amount) || 0);
+            form.elements.description.value = record.description || '';
+            form.elements.category.value = this.categoryName(record.category_id);
+            form.elements.category.disabled = !this.categoriesReady;
+            if (kind === 'expense') {
+                form.elements.payment_status.value = isPaid(record.payment_status) ? 'paid' : 'unpaid';
+            }
+            const statusField = document.getElementById('financeEditStatusField');
+            if (statusField) statusField.hidden = kind !== 'expense';
+            this.setText('financeEditMessage', '');
+
+            dialog.showModal();
+            form.elements.description.focus();
+        },
+
+        async saveEdit(form) {
+            const client = getClient();
+            const message = document.getElementById('financeEditMessage');
+            const submitButton = form.querySelector('button[type="submit"]');
+            const editing = this.editing;
+            if (!client || !editing) return;
+            if (!form.reportValidity()) return;
+
+            const { kind, id } = editing;
+            const amount = Number(form.elements.amount.value);
+            const date = String(form.elements.date.value || '');
+            const accountId = String(form.elements.account_id.value || '');
+            const description = String(form.elements.description.value || '').trim();
+
+            if (!Number.isFinite(amount) || amount <= 0) {
+                if (message) message.textContent = 'Nominal harus lebih besar dari nol.';
+                return;
+            }
+            if (!this.accounts.some(account => String(account.id) === accountId)) {
+                if (message) message.textContent = 'Pilih akun keuangan yang aktif.';
+                return;
+            }
+            if (date < BOOKKEEPING_START_DATE) {
+                if (message) message.textContent = 'Tanggal hanya dapat dipilih mulai 1 Desember 2026.';
+                return;
+            }
+            if (date > getToday()) {
+                if (message) message.textContent = 'Tanggal tidak boleh melewati hari ini.';
+                return;
+            }
+
+            if (submitButton) submitButton.disabled = true;
+            if (message) message.textContent = 'Menyimpan perubahan...';
+            try {
+                const patch = kind === 'income'
+                    ? { income_date: date, account_id: accountId, amount, description }
+                    : {
+                        expense_date: date,
+                        account_id: accountId,
+                        amount,
+                        description,
+                        payment_status: form.elements.payment_status.value
+                    };
+
+                if (this.categoriesReady) {
+                    patch.category_id = await this.ensureCategory(kind, form.elements.category.value);
+                }
+
+                const table = kind === 'income' ? 'income_entries' : 'expenses';
+                const { data, error } = await client
+                    .from(table)
+                    .update(patch)
+                    .eq('id', id)
+                    .select('id')
+                    .maybeSingle();
+
+                if (error) throw error;
+                if (!data) {
+                    throw new Error('Perubahan tidak tersimpan. Pastikan akun Anda memiliki izin untuk mengubah catatan.');
+                }
+
+                document.getElementById('financeEditDialog')?.close();
+                this.editing = null;
+                await this.refreshAll();
+                this.showMessage('Catatan berhasil diperbarui.');
+            } catch (error) {
+                console.error('Gagal memperbarui catatan:', error);
+                if (message) message.textContent = 'Gagal menyimpan: ' + (error.message || error);
+            } finally {
+                if (submitButton) submitButton.disabled = false;
+            }
+        },
+
+        // ---------------------------------------------------
+        // Hapus catatan manual
+        // ---------------------------------------------------
+        async deleteRecord(kind, id) {
+            const record = this.findRecord(kind, id);
+            const client = getClient();
+            if (!record || !client) return;
+
+            const label = record.description || (kind === 'income' ? 'pemasukan ini' : 'pengeluaran ini');
+            const confirmed = await this.confirmAction({
+                title: kind === 'income' ? 'Hapus pemasukan?' : 'Hapus pengeluaran?',
+                text: `“${label}” sebesar ${money(record.amount)} akan dihapus dan saldo akun dihitung ulang. Tindakan ini tidak bisa dibatalkan.`
+            });
+            if (!confirmed) return;
+
+            try {
+                const table = kind === 'income' ? 'income_entries' : 'expenses';
+                const { data, error } = await client
+                    .from(table)
+                    .delete()
+                    .eq('id', id)
+                    .select('id');
+
+                if (error) throw error;
+                if (!data || !data.length) {
+                    throw new Error('Catatan tidak terhapus. Pastikan akun Anda memiliki izin untuk menghapus catatan.');
+                }
+
+                await this.refreshAll();
+                this.showMessage('Catatan berhasil dihapus.');
+            } catch (error) {
+                console.error('Gagal menghapus catatan:', error);
+                this.showMessage('Gagal menghapus: ' + (error.message || error), true);
+            }
+        },
+
+        // ---------------------------------------------------
+        // Kelola kategori
+        // ---------------------------------------------------
+        openCategoryManager(kind) {
+            const dialog = document.getElementById('financeCategoryDialog');
+            if (!dialog) return;
+            this.manageKind = kind === 'income' ? 'income' : 'expense';
+            this.renamingCategoryId = null;
+            this.setText('financeCategoryTitle', this.manageKind === 'income' ? 'Kelola kategori pemasukan' : 'Kelola kategori pengeluaran');
+            this.setText('financeCategoryMessage', '');
+            document.getElementById('financeCategoryAddForm')?.reset();
+            this.renderCategoryManager();
+            if (!dialog.open) dialog.showModal();
+            if (!this.categoriesReady) {
+                this.setText('financeCategoryMessage', 'Kategori belum aktif di database. Jalankan kategori_keuangan.sql terlebih dahulu.');
+            }
+        },
+
+        renderCategoryManager() {
+            const list = document.getElementById('financeCategoryList');
+            if (!list) return;
+            const categories = this.categoriesOf(this.manageKind);
+            if (!categories.length) {
+                list.innerHTML = '<li class="fin-cat-empty">Belum ada kategori. Tambahkan yang pertama di atas.</li>';
+                return;
+            }
+            list.innerHTML = categories.map(category => {
+                const id = escapeHTML(category.id);
+                if (String(category.id) === String(this.renamingCategoryId)) {
+                    return `<li><form class="fin-cat-rename" data-category-id="${id}">
+                        <input type="text" name="name" value="${escapeHTML(category.name)}" maxlength="60" aria-label="Nama kategori" autocomplete="off" required>
+                        <button type="submit" class="fin-btn is-primary">Simpan</button>
+                        <button type="button" class="fin-btn" data-finance-cat-rename-cancel>Batal</button>
+                    </form></li>`;
+                }
+                const used = this.categoryUsage(category);
+                return `<li>
+                    <div class="fin-cat-name"><strong>${escapeHTML(category.name)}</strong><small>${used.toLocaleString('id-ID')} catatan</small></div>
+                    <div class="fin-cat-actions">
+                        <button type="button" class="fin-link" data-finance-cat-rename="${id}">Ubah nama</button>
+                        <button type="button" class="fin-link is-danger" data-finance-cat-delete="${id}">Hapus</button>
+                    </div>
+                </li>`;
+            }).join('');
+        },
+
+        async addCategory(form) {
+            const message = document.getElementById('financeCategoryMessage');
+            const name = normalizeName(form.elements.namedItem('name').value);
+            if (!name) return;
+            if (!this.categoriesReady) {
+                if (message) message.textContent = 'Kategori belum aktif di database.';
+                return;
+            }
+            if (this.findCategory(this.manageKind, name)) {
+                if (message) message.textContent = `Kategori “${name}” sudah ada.`;
+                return;
+            }
+            try {
+                await this.ensureCategory(this.manageKind, name);
+                form.reset();
+                if (message) message.textContent = `Kategori “${name}” ditambahkan.`;
+                this.renderCategoryManager();
+            } catch (error) {
+                console.error('Gagal menambah kategori:', error);
+                if (message) message.textContent = 'Gagal menambah kategori: ' + (error.message || error);
+            }
+        },
+
+        async renameCategory(form) {
+            const client = getClient();
+            const message = document.getElementById('financeCategoryMessage');
+            const id = String(form.dataset.categoryId || '');
+            const category = this.categories.find(item => String(item.id) === id);
+            const name = normalizeName(form.elements.namedItem('name').value);
+            if (!client || !category || !name) return;
+
+            const duplicate = this.categories.find(item =>
+                item.kind === category.kind &&
+                String(item.id) !== id &&
+                nameKey(item.name) === nameKey(name)
+            );
+            if (duplicate) {
+                if (message) message.textContent = `Kategori “${name}” sudah ada.`;
+                return;
+            }
+
+            try {
+                const { data, error } = await client
+                    .from('finance_categories')
+                    .update({ name })
+                    .eq('id', id)
+                    .select('*')
+                    .maybeSingle();
+                if (error) throw error;
+                if (!data) throw new Error('Nama tidak berubah. Pastikan akun Anda memiliki izin mengubah kategori.');
+
+                this.categories = this.categories.map(item => String(item.id) === id ? data : item);
+                this.renamingCategoryId = null;
+                if (message) message.textContent = 'Nama kategori diperbarui.';
+                this.populateCategoryControls();
+                this.renderCategoryManager();
+                this.renderLedgers();
+                this.renderHistory();
+            } catch (error) {
+                console.error('Gagal mengubah kategori:', error);
+                if (message) message.textContent = 'Gagal mengubah nama: ' + (error.message || error);
+            }
+        },
+
+        async deleteCategory(id) {
+            const client = getClient();
+            const message = document.getElementById('financeCategoryMessage');
+            const category = this.categories.find(item => String(item.id) === String(id));
+            if (!client || !category) return;
+
+            const used = this.categoryUsage(category);
+            const confirmed = await this.confirmAction({
+                title: `Hapus kategori “${category.name}”?`,
+                text: used
+                    ? `${used.toLocaleString('id-ID')} catatan yang memakai kategori ini akan menjadi “${UNCATEGORIZED}”. Catatannya sendiri tidak dihapus.`
+                    : 'Kategori ini belum dipakai oleh catatan mana pun.'
+            });
+            if (!confirmed) return;
+
+            try {
+                const { data, error } = await client
+                    .from('finance_categories')
+                    .delete()
+                    .eq('id', id)
+                    .select('id');
+                if (error) throw error;
+                if (!data || !data.length) {
+                    throw new Error('Kategori tidak terhapus. Pastikan akun Anda memiliki izin menghapus kategori.');
+                }
+
+                const filter = document.getElementById('financeCategoryFilter');
+                if (filter && filter.value === String(id)) filter.value = 'all';
+                await this.refreshAll();
+                if (message) message.textContent = `Kategori “${category.name}” dihapus.`;
+            } catch (error) {
+                console.error('Gagal menghapus kategori:', error);
+                if (message) message.textContent = 'Gagal menghapus kategori: ' + (error.message || error);
+            }
+        },
+
         showError(message) {
             const accounts = document.getElementById('financeAccounts');
             const history = document.getElementById('financeHistory');
@@ -1333,7 +1984,7 @@
                 history.innerHTML = '';
                 const row = document.createElement('tr');
                 const cell = document.createElement('td');
-                cell.colSpan = 4;
+                cell.colSpan = 5;
                 cell.className = 'finance-empty-cell is-error';
                 cell.textContent = message;
                 row.appendChild(cell);
@@ -1342,6 +1993,8 @@
         }
     };
 
+    Finance.UNCATEGORIZED = UNCATEGORIZED;
+    Finance.normalizeName = normalizeName;
     Finance.formatMoney = money;
     Finance.formatDate = formatDate;
     Finance.isPaid = isPaid;
