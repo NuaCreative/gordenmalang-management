@@ -908,16 +908,58 @@
                 if (note === null) return;
                 if (!note.trim()) return alert('Keterangan pelunasan harus diisi.');
 
+                // Tanggal uang benar-benar diterima. Pembayaran lama dicatat dengan
+                // tanggal aslinya agar tidak dihitung sebagai pemasukan bulan ini.
+                const BOOKKEEPING_START = '2026-12-01';
+                const parsePaymentDate = raw => {
+                    const text = String(raw || '').trim();
+                    if (!text) return todayISO();
+                    let match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+                    let y, m, d;
+                    if (match) {
+                        [, y, m, d] = match;
+                    } else if ((match = text.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/))) {
+                        [, d, m, y] = match;
+                    } else {
+                        return null;
+                    }
+                    const check = new Date(Number(y), Number(m) - 1, Number(d));
+                    if (check.getFullYear() !== Number(y) || check.getMonth() !== Number(m) - 1 || check.getDate() !== Number(d)) return null;
+                    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                };
+
+                const dateInput = prompt(
+                    `Tanggal pembayaran diterima untuk ${saleNumber}:\n` +
+                    'Format: 2026-11-20 atau 20/11/2026.\n' +
+                    'Isi tanggal asli jika pelanggan sebenarnya sudah membayar di waktu lalu.',
+                    todayISO()
+                );
+                if (dateInput === null) return;
+                const paymentDate = parsePaymentDate(dateInput);
+                if (!paymentDate) return alert('Format tanggal tidak valid. Contoh: 2026-11-20 atau 20/11/2026.');
+                if (paymentDate > todayISO()) return alert('Tanggal pembayaran tidak boleh melewati hari ini.');
+
+                const { data: saleRow } = await client.from('sales')
+                    .select('sale_date').eq('id', saleId).maybeSingle();
+                const saleDate = String(saleRow?.sale_date || '').slice(0, 10);
+                if (saleDate && paymentDate < saleDate) {
+                    return alert(`Tanggal pembayaran tidak boleh sebelum tanggal transaksi (${formatDate(saleDate)}).`);
+                }
+
                 if (!confirm(
                     `Catat pelunasan transaksi ${saleNumber}?\n` +
-                    `Metode: ${paymentMethodLabels[paymentMethod]}\nKeterangan: ${note.trim()}`
+                    `Metode: ${paymentMethodLabels[paymentMethod]}\nKeterangan: ${note.trim()}\n` +
+                    `Tanggal pembayaran: ${formatDate(paymentDate)}` +
+                    (paymentDate < BOOKKEEPING_START
+                        ? '\n\nPembayaran sebelum 1 Desember 2026 tidak dihitung ke pemasukan dan saldo pembukuan baru, tetapi transaksi tetap menjadi lunas.'
+                        : '')
                 )) return;
 
                 try {
                     const { error } = await client.rpc('settle_gm_sale_with_note', {
                         p_sale_id: saleId,
                         p_payment_method: paymentMethod,
-                        p_payment_date: todayISO(),
+                        p_payment_date: paymentDate,
                         p_notes: note.trim()
                     });
                     if (error) throw error;
