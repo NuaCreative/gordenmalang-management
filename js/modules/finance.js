@@ -288,8 +288,9 @@
                                     <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" placeholder="Contoh: 150000" required></label>
                                     <label>Akun pembayaran *<select name="account_id" id="financeAccountSelect" required><option value="">Memuat akun...</option></select></label>
                                     <label>Status pembayaran *<select name="payment_status" required><option value="paid">Sudah dibayar</option><option value="unpaid">Belum dibayar</option></select></label>
-                                    <div class="fin-field finance-form-wide">
-                                        <div class="fin-field-head"><label for="financeExpenseCategory">Kategori</label><button type="button" class="fin-link" data-finance-manage="expense">Kelola kategori</button></div>
+                                    <label>Metode *<select name="payment_method" required><option value="cash">Tunai</option><option value="bank_transfer">Transfer bank</option><option value="qris">QRIS</option><option value="other">Lainnya</option></select></label>
+                                    <div class="fin-field">
+                                        <div class="fin-field-head"><label for="financeExpenseCategory">Kategori</label><button type="button" class="fin-link" data-finance-manage="expense">Kelola</button></div>
                                         <input type="text" id="financeExpenseCategory" name="category" maxlength="60" list="financeExpenseCategoryList" autocomplete="off" placeholder="Pilih atau ketik untuk membuat kategori baru">
                                         <datalist id="financeExpenseCategoryList"></datalist>
                                     </div>
@@ -1044,7 +1045,7 @@
                 account_id: accountId,
                 description: String(formData.get('description') || '').trim(),
                 amount,
-                payment_method: formData.get('payment_method'),
+                payment_method: formData.get('payment_method') || 'cash',
                 payment_status: formData.get('payment_status'),
                 notes: String(formData.get('notes') || '').trim() || null
             };
