@@ -5,6 +5,7 @@
     const STATUSES = [
         { value: 'waiting', label: 'Menunggu Produksi' },
         { value: 'in_production', label: 'Proses Produksi' },
+        { value: 'ready_for_check', label: 'Siap Di Check' },
         { value: 'ready_for_installation', label: 'Siap Dipasang' },
         { value: 'completed', label: 'Selesai' },
         { value: 'cancelled', label: 'Dibatalkan' }
@@ -54,6 +55,13 @@
         productionOrders: [],
         search: '',
         statusFilter: '',
+        dateFilter: 'all',
+        selectedDay: '',
+        selectedMonth: '',
+        selectedYear: String(new Date().getFullYear()),
+        dateFrom: '',
+        dateTo: '',
+        showCompleted: false,
         initialized: false,
 
         render() {
@@ -92,6 +100,10 @@
                             <strong id="productionProgress">0</strong>
                         </div>
                         <div class="production-stat">
+                            <span>Siap Di Check</span>
+                            <strong id="productionReadyCheck">0</strong>
+                        </div>
+                        <div class="production-stat">
                             <span>Siap Dipasang</span>
                             <strong id="productionReady">0</strong>
                         </div>
@@ -105,24 +117,33 @@
                         <div class="production-list-header">
                             <h3>Daftar Pesanan</h3>
 
-                            <div class="production-filters">
+                            <div class="production-filters production-filters-extended">
                                 <input type="search"
                                     id="productionSearch"
                                     placeholder="Cari nomor atau pelanggan..."
                                     aria-label="Cari pesanan">
 
-                                <select id="productionStatusFilter"
-                                    aria-label="Filter status produksi">
+                                <select id="productionStatusFilter" aria-label="Filter status produksi">
                                     <option value="">Semua Status</option>
                                     ${STATUSES.map(status => `
-                                        <option value="${status.value}">
-                                            ${status.label}
-                                        </option>
+                                        <option value="${status.value}">${status.label}</option>
                                     `).join('')}
-                                    <option value="not_created">
-                                        Belum Ada Status Produksi
-                                    </option>
+                                    <option value="not_created">Belum Ada Status Produksi</option>
                                 </select>
+
+                                <select id="productionDateFilter" aria-label="Filter periode tanggal">
+                                    <option value="all">Semua Tanggal</option>
+                                    <option value="day">Harian</option>
+                                    <option value="month">Bulanan (Pilih Bulan)</option>
+                                    <option value="year">Tahunan</option>
+                                    <option value="custom">Kustom Tanggal</option>
+                                </select>
+                                <div class="production-date-value-control" id="productionDateValueControl"></div>
+                            </div>
+                            <div class="production-list-actions">
+                                <button type="button" id="productionToggleCompleted" class="production-secondary-btn">
+                                    Lihat Pesanan Selesai
+                                </button>
                             </div>
                         </div>
 
@@ -177,6 +198,7 @@
             }
 
             this.bindEvents();
+            this.updateDateFilterInputs();
             this.showMessage('Memuat data pesanan...');
 
             try {
@@ -283,6 +305,14 @@
                     this.init();
                 }
 
+                if (button.id === 'productionToggleCompleted') {
+                    this.showCompleted = !this.showCompleted;
+                    button.textContent = this.showCompleted ? 'Kembali ke Pesanan Aktif' : 'Lihat Pesanan Selesai';
+                    const heading = root.querySelector('.production-list-header h3');
+                    if (heading) heading.textContent = this.showCompleted ? 'Arsip Pesanan Selesai' : 'Daftar Pesanan Aktif';
+                    this.renderTable();
+                }
+
                 if (button.id === 'productionCloseDetail') {
                     const panel = document.getElementById(
                         'productionDetailPanel'
@@ -292,6 +322,10 @@
 
                 if (button.dataset.action === 'detail') {
                     this.showDetail(button.dataset.id);
+                }
+
+                if (button.dataset.action === 'edit-notes') {
+                    this.showDetail(button.dataset.id, { focusNotes: true });
                 }
 
                 if (button.dataset.action === 'save-status') {
@@ -307,6 +341,43 @@
                 if (event.target.id === 'productionStatusFilter') {
                     this.statusFilter = event.target.value;
                     this.renderTable();
+                    return;
+                }
+
+                const dateInputs = {
+                    productionDateFilter: ['dateFilter', 'value'],
+                    productionDayFilter: ['selectedDay', 'value'],
+                    productionYearFilter: ['selectedYear', 'value'],
+                    productionDateFrom: ['dateFrom', 'value'],
+                    productionDateTo: ['dateTo', 'value']
+                };
+                if (
+                    event.target.id === 'productionMonthName' ||
+                    event.target.id === 'productionMonthYear'
+                ) {
+                    const monthSelect = root.querySelector('#productionMonthName');
+                    const yearSelect = root.querySelector('#productionMonthYear');
+                    if (monthSelect && yearSelect) {
+                        this.selectedMonth = `${yearSelect.value}-${monthSelect.value}`;
+                        this.renderTable();
+                    }
+                    return;
+                }
+
+                const dateBinding = dateInputs[event.target.id];
+                if (dateBinding) {
+                    this[dateBinding[0]] = event.target.value;
+                    if (event.target.id === 'productionDateFilter') this.updateDateFilterInputs();
+                    this.renderTable();
+                    return;
+                }
+
+                if (event.target.matches('[data-action="inline-status"]')) {
+                    this.saveInlineStatus(
+                        event.target.dataset.id,
+                        event.target.value,
+                        event.target
+                    );
                 }
             });
 
@@ -316,6 +387,74 @@
                     this.renderTable();
                 }
             });
+        },
+
+        updateDateFilterInputs() {
+            const container = document.getElementById('productionDateValueControl');
+            if (!container) return;
+
+            if (this.dateFilter === 'month' && !this.selectedMonth) {
+                const now = new Date();
+                this.selectedMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            }
+
+            const controls = {
+                all: '',
+                day: `<input type="date" id="productionDayFilter"
+                    aria-label="Pilih tanggal harian"
+                    value="${escapeHTML(this.selectedDay || '')}">`,
+                month: `<div class="production-month-year-select">
+                    <select id="productionMonthName" aria-label="Pilih bulan">
+                        ${[
+                            ['01', 'Januari'], ['02', 'Februari'], ['03', 'Maret'],
+                            ['04', 'April'], ['05', 'Mei'], ['06', 'Juni'],
+                            ['07', 'Juli'], ['08', 'Agustus'], ['09', 'September'],
+                            ['10', 'Oktober'], ['11', 'November'], ['12', 'Desember']
+                        ].map(([value, label]) => `
+                            <option value="${value}"
+                                ${(this.selectedMonth || `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}`).slice(5,7) === value ? 'selected' : ''}>
+                                ${label}
+                            </option>
+                        `).join('')}
+                    </select>
+                    <select id="productionMonthYear" aria-label="Pilih tahun">
+                        ${Array.from({ length: 11 }, (_, index) => new Date().getFullYear() - 5 + index)
+                            .map(year => `
+                                <option value="${year}"
+                                    ${Number((this.selectedMonth || `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}`).slice(0,4)) === year ? 'selected' : ''}>
+                                    ${year}
+                                </option>
+                            `).join('')}
+                    </select>
+                </div>`,
+                year: `<input type="number" id="productionYearFilter"
+                    aria-label="Pilih tahun" min="2000" max="2100"
+                    value="${escapeHTML(this.selectedYear || new Date().getFullYear())}">`,
+                custom: `<div class="production-custom-date" id="productionCustomDate">
+                    <label>Dari <input type="date" id="productionDateFrom"
+                        value="${escapeHTML(this.dateFrom || '')}"></label>
+                    <label>Sampai <input type="date" id="productionDateTo"
+                        value="${escapeHTML(this.dateTo || '')}"></label>
+                </div>`
+            };
+
+            container.innerHTML = controls[this.dateFilter] ?? '';
+            container.style.display = this.dateFilter === 'all' ? 'none' : 'flex';
+        },
+
+        matchesDateFilter(saleDate) {
+            if (this.dateFilter === 'all') return true;
+            const date = String(saleDate || '').slice(0, 10);
+            if (!date) return false;
+            if (this.dateFilter === 'day') return !!this.selectedDay && date === this.selectedDay;
+            if (this.dateFilter === 'month') return !!this.selectedMonth && date.startsWith(this.selectedMonth);
+            if (this.dateFilter === 'year') return !!this.selectedYear && date.startsWith(this.selectedYear + '-');
+            if (this.dateFilter === 'custom') {
+                if (this.dateFrom && date < this.dateFrom) return false;
+                if (this.dateTo && date > this.dateTo) return false;
+                return true;
+            }
+            return true;
         },
 
         getProduction(saleId) {
@@ -351,6 +490,9 @@
             document.getElementById('productionProgress').textContent =
                 getCount('in_production');
 
+            document.getElementById('productionReadyCheck').textContent =
+                getCount('ready_for_check');
+
             document.getElementById('productionReady').textContent =
                 getCount('ready_for_installation');
 
@@ -378,20 +520,23 @@
                 const matchesSearch =
                     !this.search || searchable.includes(this.search);
 
+                const isCompleted = production?.status === 'completed';
+                const matchesCompletedView = this.showCompleted ? isCompleted : !isCompleted;
                 const matchesStatus =
                     !this.statusFilter ||
                     (this.statusFilter === 'not_created'
                         ? !production
                         : production?.status === this.statusFilter);
+                const matchesDate = this.matchesDateFilter(sale.sale_date);
 
-                return matchesSearch && matchesStatus;
+                return matchesSearch && matchesStatus && matchesDate && matchesCompletedView;
             });
 
             if (!filtered.length) {
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="7">
-                            Tidak ada pesanan yang cocok.
+                            ${this.showCompleted ? 'Belum ada pesanan selesai yang cocok.' : 'Tidak ada pesanan aktif yang cocok.'}
                         </td>
                     </tr>
                 `;
@@ -427,29 +572,58 @@
                         </td>
 
                         <td>
-                            <span class="production-status status-${escapeHTML(status)}">
-                                ${escapeHTML(
-                                    production
-                                        ? this.getStatusLabel(production.status)
-                                        : 'Belum diatur'
-                                )}
-                            </span>
+                            <select
+                                class="production-inline-status"
+                                data-action="inline-status"
+                                data-id="${escapeHTML(sale.id)}"
+                                aria-label="Ubah status produksi untuk ${escapeHTML(sale.sale_number)}">
+                                <option value="" disabled ${!production ? 'selected' : ''}>
+                                    Belum diatur
+                                </option>
+                                ${STATUSES.map(item => `
+                                    <option value="${item.value}"
+                                        ${production?.status === item.value ? 'selected' : ''}>
+                                        ${item.label}
+                                    </option>
+                                `).join('')}
+                            </select>
+                            ${production?.production_notes ? `
+                                <small class="production-row-note">
+                                    ${escapeHTML(production.production_notes)}
+                                </small>
+                            ` : ''}
                         </td>
 
                         <td>
-                            <button type="button"
-                                class="production-primary-btn"
-                                data-action="detail"
-                                data-id="${escapeHTML(sale.id)}">
-                                Detail / Kelola
-                            </button>
+                            <details class="production-action-menu">
+                                <summary aria-label="Menu tindakan">⋮</summary>
+                                <div class="production-action-menu-items">
+                                    <button type="button"
+                                        data-action="detail"
+                                        data-id="${escapeHTML(sale.id)}">
+                                        Lihat Detail Pesanan
+                                    </button>
+                                    <button type="button"
+                                        data-action="edit-notes"
+                                        data-id="${escapeHTML(sale.id)}">
+                                        Edit Keterangan
+                                    </button>
+                                    ${production?.status === 'cancelled' ? `
+                                        <button type="button"
+                                            data-action="delete-cancelled-production"
+                                            data-id="${escapeHTML(production.id)}">
+                                            Hapus Data Produksi Batal
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </details>
                         </td>
                     </tr>
                 `;
             }).join('');
         },
 
-        showDetail(saleId) {
+        showDetail(saleId, options = {}) {
             const sale = this.sales.find(
                 item => item.id === saleId
             );
@@ -562,7 +736,7 @@
                     </label>
 
                     <label class="production-form-label">
-                        Catatan Produksi
+                        Keterangan Produksi
                         <textarea name="production_notes"
                             rows="4"
                             placeholder="Contoh: warna kain, ukuran, model lipatan, detail pengerjaan..."
@@ -572,7 +746,7 @@
                     <button type="submit"
                         class="production-primary-btn"
                         id="productionSaveButton">
-                        Simpan Status Produksi
+                        Simpan Perubahan Produksi
                     </button>
                 </form>
                 ${production?.status === 'cancelled' ? `
@@ -599,6 +773,74 @@
                 behavior: 'smooth',
                 block: 'start'
             });
+
+            if (options.focusNotes) {
+                requestAnimationFrame(() => {
+                    const notesField = content.querySelector('[name="production_notes"]');
+                    if (notesField) {
+                        notesField.focus();
+                        notesField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                });
+            }
+        },
+
+        async saveInlineStatus(saleId, status, selectElement) {
+            const client = getClient();
+            if (!client || !saleId) return;
+
+            if (!STATUSES.some(item => item.value === status)) {
+                this.showMessage('Status produksi tidak valid.', true);
+                return;
+            }
+
+            const previousValue = this.getProduction(saleId)?.status || '';
+            selectElement.disabled = true;
+
+            const existing = this.getProduction(saleId);
+            const now = new Date().toISOString();
+            const record = {
+                sale_id: saleId,
+                status,
+                production_notes: existing?.production_notes || null,
+                started_at: existing?.started_at ||
+                    (status === 'in_production' ? now : null),
+                completed_at: status === 'completed'
+                    ? (existing?.completed_at || now)
+                    : null,
+                updated_at: now
+            };
+
+            try {
+                const { error } = await client
+                    .from('production_orders')
+                    .upsert(record, { onConflict: 'sale_id' });
+
+                if (error) throw error;
+
+                const localIndex = this.productionOrders.findIndex(
+                    order => order.sale_id === saleId
+                );
+
+                if (localIndex >= 0) {
+                    this.productionOrders[localIndex] = {
+                        ...this.productionOrders[localIndex],
+                        ...record
+                    };
+                } else {
+                    this.productionOrders.push(record);
+                }
+
+                this.renderStats();
+                this.renderTable();
+                this.showMessage('Status produksi berhasil diperbarui ke Supabase.');
+            } catch (error) {
+                console.error('Gagal memperbarui status produksi:', error);
+                selectElement.value = previousValue;
+                this.showMessage('Gagal memperbarui status: ' + (error.message || error), true);
+            } finally {
+                selectElement.disabled = false;
+            }
         },
 
         async deleteCancelledProduction(productionId) {
@@ -702,7 +944,7 @@
 
                 if (button) {
                     button.disabled = false;
-                    button.textContent = 'Simpan Status Produksi';
+                    button.textContent = 'Simpan Perubahan Produksi';
                 }
             }
         },

@@ -1,3 +1,4 @@
+
 (() => {
     'use strict';
 
@@ -14,19 +15,60 @@
     };
 
     const roles = {
-        owner: { label: 'Owner', icon: 'fa-crown', description: 'Semua modul dan pengelolaan tim.', modules: Object.keys(modules) },
-        finance: { label: 'Keuangan', icon: 'fa-wallet', description: 'Keuangan dan laporan.', modules: ['finance', 'reports'] },
-        sales: { label: 'Penjualan', icon: 'fa-receipt', description: 'Struk, transaksi, dan pelanggan.', modules: ['receipts', 'customers'] },
-        operations: { label: 'Operasional', icon: 'fa-ruler-combined', description: 'Jadwal, pengukuran, dan produksi.', modules: ['schedule', 'measurement', 'production'] }
+        owner: {
+            label: 'Owner',
+            icon: 'fa-crown',
+            description: 'Semua modul dan pengelolaan tim.',
+            modules: Object.keys(modules)
+        },
+        finance: {
+            label: 'Keuangan',
+            icon: 'fa-wallet',
+            description: 'Keuangan dan laporan.',
+            modules: ['finance', 'reports']
+        },
+        sales: {
+            label: 'Penjualan',
+            icon: 'fa-receipt',
+            description: 'Struk, transaksi, dan pelanggan.',
+            modules: ['receipts', 'customers']
+        },
+        operations: {
+            label: 'Operasional',
+            icon: 'fa-ruler-combined',
+            description: 'Jadwal, pengukuran, dan produksi.',
+            modules: ['schedule', 'measurement', 'production']
+        }
     };
 
-    function modulesForRoles(selectedRoles) {
+    function modulesForRoles(selectedRoles, additionalModules = []) {
         const allowed = new Set(['dashboard']);
+
+        // Akses bawaan berdasarkan role tetap berlaku.
         for (const role of selectedRoles || []) {
-            for (const moduleKey of roles[role]?.modules || []) allowed.add(moduleKey);
+            for (const moduleKey of roles[role]?.modules || []) {
+                allowed.add(moduleKey);
+            }
         }
+
+        // Tambahkan akses modul individual.
+        // Dashboard otomatis dan Manajemen Admin tetap khusus Owner.
+        for (const moduleKey of additionalModules || []) {
+            if (
+                Object.prototype.hasOwnProperty.call(modules, moduleKey) &&
+                moduleKey !== 'dashboard' &&
+                moduleKey !== 'admins'
+            ) {
+                allowed.add(moduleKey);
+            }
+        }
+
         return Object.keys(modules).filter(moduleKey => allowed.has(moduleKey));
     }
 
-    window.GMAccess = Object.freeze({ modules, roles, modulesForRoles });
+    window.GMAccess = Object.freeze({
+        modules,
+        roles,
+        modulesForRoles
+    });
 })();

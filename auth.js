@@ -81,24 +81,55 @@
 
         async function validateAndShow(user) {
             if (!user) { showLogin(); return; }
-            const [{ data: profile, error: profileError }, { data: roles, error: roleError }] = await Promise.all([
-                client.from('profiles').select('full_name,is_active').eq('id', user.id).maybeSingle(),
-                client.from('user_roles').select('role').eq('user_id', user.id)
+
+            const [
+                { data: profile, error: profileError },
+                { data: roles, error: roleError },
+                { data: moduleAccess, error: moduleAccessError }
+            ] = await Promise.all([
+                client.from('profiles')
+                    .select('full_name,is_active')
+                    .eq('id', user.id)
+                    .maybeSingle(),
+
+                client.from('user_roles')
+                    .select('role')
+                    .eq('user_id', user.id),
+
+                client.from('user_module_access')
+                    .select('module_key')
+                    .eq('user_id', user.id)
             ]);
-            if (profileError || roleError) {
-                showLogin('Tidak dapat memeriksa profil/role. Pastikan tabel dan policy Supabase sudah dibuat.');
+
+            if (profileError || roleError || moduleAccessError) {
+                console.error('Access validation error:', {
+                    profileError,
+                    roleError,
+                    moduleAccessError
+                });
+
+                showLogin('Tidak dapat memeriksa profil atau hak akses modul. Periksa tabel dan policy Supabase.');
                 return;
             }
+
             if (!profile || profile.is_active !== true || !roles || roles.length === 0) {
                 await client.auth.signOut();
                 showLogin('Akun Anda belum diaktifkan. Minta owner mengaktifkan profil dan memberi role sebelum masuk.');
                 return;
             }
-            // Simpan role pengguna untuk menentukan hak akses di tampilan aplikasi.
+            // Simpan role dan akses modul tambahan pengguna.
             window.gmRoles = roles.map(item => item.role);
+
+            const additionalModules = (moduleAccess || [])
+                .map(item => item.module_key);
+
             window.gmModuleAccess = window.GMAccess
-                ? window.GMAccess.modulesForRoles(window.gmRoles)
+                ? window.GMAccess.modulesForRoles(
+                    window.gmRoles,
+                    additionalModules
+                )
                 : ['dashboard'];
+
             updateModuleNavigation();
 
             const roleNames = roles.map(item => roleLabel(item.role)).join(', ');

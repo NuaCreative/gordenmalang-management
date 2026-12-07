@@ -1,0 +1,576 @@
+/* Tambahan CSS untuk fitur terbaru modul Produksi */
+.production-inline-status {
+    width: 100%;
+    min-width: 155px;
+    max-width: 210px;
+    padding: 8px 30px 8px 10px;
+    border: 1px solid var(--border-color, #d9dee7);
+    border-radius: 8px;
+    background: var(--surface, #fff);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.production-inline-status:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+.production-row-note {
+    display: block;
+    max-width: 220px;
+    margin-top: 5px;
+    color: var(--text-muted, #6b7280);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.production-action-menu {
+    position: relative;
+    display: inline-block;
+}
+.production-action-menu > summary {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--border-color, #d9dee7);
+    border-radius: 8px;
+    background: var(--surface, #fff);
+    color: inherit;
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+    list-style: none;
+}
+.production-action-menu > summary::-webkit-details-marker {
+    display: none;
+}
+.production-action-menu-items {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 190px;
+    padding: 5px;
+    border: 1px solid var(--border-color, #d9dee7);
+    border-radius: 10px;
+    background: var(--surface, #fff);
+    box-shadow: 0 10px 28px rgba(20, 36, 58, .14);
+}
+.production-action-menu-items button {
+    display: block;
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+.production-action-menu-items button:hover {
+    background: var(--hover-bg, #f3f5f8);
+}
+
+/* Filter periode dan arsip pesanan selesai */
+.production-filters-extended {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.production-filters-extended [hidden],
+.production-custom-date[hidden] {
+    display: none !important;
+}
+.production-custom-date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.production-custom-date label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted, #6b7280);
+}
+.production-custom-date input,
+#productionDateFilter,
+#productionDayFilter,
+#productionMonthFilter,
+#productionYearFilter {
+    min-height: 36px;
+    padding: 7px 9px;
+    border: 1px solid var(--border-color, #d9dee7);
+    border-radius: 8px;
+    background: var(--surface, #fff);
+    color: inherit;
+    font: inherit;
+}
+.production-list-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: 10px 0 12px;
+}
+@media (max-width: 700px) {
+    .production-filters-extended {
+        display: grid;
+        grid-template-columns: 1fr;
+        width: 100%;
+    }
+    .production-filters-extended > *,
+    .production-custom-date,
+    .production-custom-date label,
+    .production-custom-date input {
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .production-custom-date {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+    .production-list-actions {
+        justify-content: stretch;
+    }
+    .production-list-actions button {
+        width: 100%;
+    }
+}
+
+
+/* Perbaikan kontrol periode tanggal: elemen dibuat dinamis oleh production.js */
+.production-date-value-control {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    min-width: 150px;
+}
+.production-date-value-control input,
+.production-date-value-control select {
+    display: inline-flex !important;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color, #d9dee7);
+    border-radius: 8px;
+    background: var(--surface, #fff);
+    color: inherit;
+    font: inherit;
+}
+.production-date-value-control .production-custom-date {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.production-date-value-control .production-custom-date label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+@media (max-width: 700px) {
+    .production-date-value-control,
+    .production-date-value-control .production-custom-date {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+}
+
+
+/* Dropdown bulan dan tahun untuk filter periode bulanan */
+.production-month-year-select {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 250px;
+}
+.production-month-year-select select {
+    display: block !important;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 8px 30px 8px 10px;
+    border: 1px solid var(--border-color, #d9dee7);
+    border-radius: 8px;
+    background: var(--surface, #fff);
+    color: inherit;
+    font: inherit;
+}
+.production-month-year-select select:first-child {
+    flex: 1;
+    min-width: 135px;
+}
+.production-month-year-select select:last-child {
+    width: 95px;
+}
+@media (max-width: 700px) {
+    .production-month-year-select {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+/* =========================================================
+   POLISH UI — Produksi & Pesanan (navy / gold / warm neutral)
+   Scoped ke .production-module agar modul lain tidak berubah.
+   ========================================================= */
+.production-module {
+    --gm-navy: #14243a;
+    --gm-navy-soft: #203653;
+    --gm-gold: #b08a4b;
+    --gm-gold-soft: #f5eddf;
+    --gm-ink: #253449;
+    --gm-muted: #788395;
+    --gm-line: #e8e9ec;
+    --gm-paper: #ffffff;
+    color: var(--gm-ink);
+}
+
+.production-module .production-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin: 0 0 22px;
+    padding: 4px 2px 18px;
+    border-bottom: 1px solid var(--gm-line);
+}
+.production-module .production-header p {
+    margin: 0;
+    color: var(--gm-muted);
+    font-size: 13px;
+    line-height: 1.65;
+}
+.production-module #productionRefresh,
+.production-module .production-secondary-btn {
+    min-height: 40px;
+    padding: 9px 15px;
+    border: 1px solid #dfe3e8;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--gm-navy);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: .01em;
+    box-shadow: 0 2px 5px rgba(20,36,58,.035);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
+}
+.production-module #productionRefresh:hover,
+.production-module .production-secondary-btn:hover {
+    transform: translateY(-1px);
+    border-color: #c6ad82;
+    background: #fcfaf6;
+    box-shadow: 0 5px 14px rgba(20,36,58,.08);
+}
+
+.production-module .production-stats {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 13px;
+    margin: 0 0 22px;
+}
+.production-module .production-stat {
+    position: relative;
+    min-height: 98px;
+    overflow: hidden;
+    padding: 17px 18px;
+    border: 1px solid #e9e9e8;
+    border-radius: 15px;
+    background: linear-gradient(145deg, #fff 0%, #fdfcf9 100%);
+    box-shadow: 0 3px 12px rgba(25,39,58,.035);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.production-module .production-stat::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--gm-gold);
+    content: '';
+    opacity: .8;
+}
+.production-module .production-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(25,39,58,.075);
+}
+.production-module .production-stat span {
+    display: block;
+    margin-bottom: 11px;
+    color: var(--gm-muted);
+    font-size: 11px;
+    font-weight: 550;
+    letter-spacing: .025em;
+}
+.production-module .production-stat strong {
+    color: var(--gm-navy);
+    font-size: 27px;
+    font-weight: 750;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.production-module .production-panel {
+    overflow: visible;
+    margin: 0 0 18px;
+    padding: 20px;
+    border: 1px solid #e9e9e8;
+    border-radius: 16px;
+    background: var(--gm-paper);
+    box-shadow: 0 4px 18px rgba(25,39,58,.04);
+}
+.production-module .production-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 15px;
+}
+.production-module .production-list-header h3 {
+    position: relative;
+    margin: 0;
+    padding-left: 12px;
+    color: var(--gm-navy);
+    font-size: 14px;
+    font-weight: 750;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+.production-module .production-list-header h3::before {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 0;
+    width: 3px;
+    border-radius: 5px;
+    background: var(--gm-gold);
+    content: '';
+}
+.production-module .production-filters-extended {
+    display: flex;
+    align-items: center;
+    flex: 1 1 760px;
+    justify-content: flex-end;
+    gap: 9px;
+}
+.production-module .production-filters-extended input[type="search"],
+.production-module .production-filters-extended select,
+.production-module .production-date-value-control input,
+.production-module .production-date-value-control select {
+    min-width: 0;
+    min-height: 41px;
+    padding: 9px 12px;
+    border: 1px solid #e0e4e8;
+    border-radius: 10px;
+    outline: none;
+    background-color: #fff;
+    color: #334155;
+    font-size: 12px;
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.production-module .production-filters-extended input[type="search"] {
+    flex: 1 1 190px;
+}
+.production-module .production-filters-extended select {
+    flex: 0 1 170px;
+    cursor: pointer;
+}
+.production-module .production-filters-extended input:focus,
+.production-module .production-filters-extended select:focus,
+.production-module .production-date-value-control input:focus,
+.production-module .production-date-value-control select:focus {
+    border-color: #b99a67;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(176,138,75,.13);
+}
+.production-module .production-date-value-control {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+.production-module .production-month-year-select {
+    min-width: 225px;
+    gap: 7px;
+}
+.production-module .production-month-year-select select:first-child {
+    min-width: 125px;
+}
+.production-module .production-month-year-select select:last-child {
+    width: 88px;
+}
+.production-module .production-list-actions {
+    flex: 0 0 auto;
+    margin: 0;
+}
+.production-module #productionToggleCompleted {
+    border-color: #e6dccb;
+    background: #faf7f1;
+    color: #765c32;
+}
+.production-module #productionToggleCompleted:hover {
+    border-color: var(--gm-gold);
+    background: var(--gm-gold-soft);
+}
+
+.production-module .production-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #edf0f2;
+    border-radius: 12px;
+}
+.production-module .production-table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #fff;
+}
+.production-module .production-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 14px 13px;
+    border-bottom: 1px solid #e8ebef;
+    background: #f8f9fb;
+    color: #526074;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .055em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.production-module .production-table tbody td {
+    padding: 14px 13px;
+    border-bottom: 1px solid #eff0f2;
+    color: #354256;
+    font-size: 12px;
+    line-height: 1.55;
+    vertical-align: middle;
+}
+.production-module .production-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+.production-module .production-table tbody tr {
+    transition: background .16s ease;
+}
+.production-module .production-table tbody tr:hover {
+    background: #fcfaf6;
+}
+.production-module .production-table tbody td:first-child {
+    color: var(--gm-navy);
+    font-weight: 750;
+    white-space: nowrap;
+}
+.production-module .production-inline-status {
+    min-height: 36px;
+    max-width: 190px;
+    padding: 7px 28px 7px 10px;
+    border-color: #e2e5e9;
+    border-radius: 9px;
+    background-color: #fff;
+    color: #354256;
+    font-size: 11px;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+.production-module .production-inline-status:hover,
+.production-module .production-inline-status:focus {
+    border-color: #b99a67;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(176,138,75,.10);
+}
+.production-module .production-row-note {
+    max-width: 190px;
+    color: #8993a1;
+    font-size: 10px;
+}
+.production-module .production-action-menu > summary {
+    width: 35px;
+    height: 35px;
+    border-color: #e5e8ec;
+    border-radius: 10px;
+    color: #657184;
+    transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.production-module .production-action-menu[open] > summary,
+.production-module .production-action-menu > summary:hover {
+    border-color: #d6c29f;
+    background: #faf7f1;
+    color: var(--gm-navy);
+}
+.production-module .production-action-menu-items {
+    border-color: #e8e9eb;
+    border-radius: 11px;
+    box-shadow: 0 12px 30px rgba(20,36,58,.13);
+}
+.production-module .production-action-menu-items button {
+    padding: 10px 11px;
+    color: #3d4a5c;
+    font-size: 12px;
+    transition: background .15s ease, color .15s ease;
+}
+.production-module .production-action-menu-items button:hover {
+    background: #f7f3eb;
+    color: var(--gm-navy);
+}
+.production-module #productionMessage {
+    margin-bottom: 12px;
+}
+
+@media (max-width: 1200px) {
+    .production-module .production-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .production-module .production-list-header {
+        align-items: flex-start;
+    }
+    .production-module .production-filters-extended {
+        flex-basis: 100%;
+        justify-content: flex-start;
+    }
+}
+@media (max-width: 700px) {
+    .production-module .production-header {
+        align-items: flex-start;
+        padding-bottom: 14px;
+    }
+    .production-module .production-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+    .production-module .production-stat {
+        min-height: 88px;
+        padding: 14px;
+        border-radius: 12px;
+    }
+    .production-module .production-stat strong {
+        font-size: 24px;
+    }
+    .production-module .production-panel {
+        padding: 14px;
+        border-radius: 13px;
+    }
+    .production-module .production-list-header {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+    .production-module .production-filters-extended {
+        display: grid;
+        grid-template-columns: 1fr;
+        width: 100%;
+    }
+    .production-module .production-filters-extended input[type="search"],
+    .production-module .production-filters-extended select,
+    .production-module .production-date-value-control,
+    .production-module .production-date-value-control > *,
+    .production-module .production-month-year-select {
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+    }
+    .production-module .production-list-actions,
+    .production-module .production-list-actions button {
+        width: 100%;
+    }
+}

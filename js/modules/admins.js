@@ -4,9 +4,20 @@
     const ACCESS = window.GMAccess;
     const ROLE_META = ACCESS?.roles || {};
 
+    const EXTRA_MODULE_KEYS = [
+    'receipts',
+    'finance',
+    'customers',
+    'schedule',
+    'measurement',
+    'production',
+    'reports'
+    ];
+
     const state = {
         profiles: [],
         roles: [],
+        moduleAccess: [],
         currentUserId: null,
         filter: 'all',
         query: '',
@@ -160,6 +171,26 @@
                                     <span class="gm-admin-check">${icon('fa-check')}</span>
                                 </label>`).join('')}
                         </fieldset>
+
+                        <fieldset class="gm-admin-role-picker">
+                            <legend>
+                                Akses Modul Tambahan
+                                <span>Tambahkan akses di luar tugas bawaan role.</span>
+                            </legend>
+
+                            ${EXTRA_MODULE_KEYS.map(key => `
+                                <label class="gm-admin-role-option">
+                                    <input type="checkbox" name="extra_modules" value="${key}">
+                                    <span class="gm-admin-role-option-icon">${icon('fa-key')}</span>
+                                    <span>
+                                        <strong>${html(ACCESS.modules[key])}</strong>
+                                        <small>Akses tambahan untuk modul ini.</small>
+                                    </span>
+                                    <span class="gm-admin-check">${icon('fa-check')}</span>
+                                </label>
+                            `).join('')}
+                        </fieldset>
+
                         <div class="gm-admin-access-preview">
                             <span>MODUL YANG AKAN TERBUKA</span>
                             <div id="gmAdminModulePreview"><small>Pilih role untuk melihat modul tugas.</small></div>
@@ -273,34 +304,67 @@
         set('gmTabInactive', totals.inactive);
     }
 
-    async function loadData() {
-        const client = window.gmSupabase;
-        if (!client) throw new Error('Koneksi Supabase belum tersedia. Silakan masuk kembali.');
-        setLoading(true);
-        try {
-            const [{ data: profiles, error: profileError }, { data: roles, error: roleError }] = await Promise.all([
-                client.from('profiles').select('id,full_name,is_active').order('full_name', { ascending: true }),
-                client.from('user_roles').select('user_id,role')
-            ]);
-            if (profileError) throw profileError;
-            if (roleError) throw roleError;
-            state.profiles = profiles || [];
-            state.roles = roles || [];
-            renderStats();
-            renderList();
-            renderPending();
-            showMessage('Data akun berhasil diperbarui.', 'success');
-        } catch (error) {
-            console.error('Gagal memuat Manajemen Admin:', error);
-            showMessage(`Data akun belum bisa dimuat. Pastikan tabel profiles dan user_roles dapat dibaca oleh role owner. ${error.message || ''}`, 'error');
-            const body = document.getElementById('gmAdminList');
-            const pending = document.getElementById('gmAdminPendingList');
-            if (body) body.innerHTML = '<tr><td colspan="4" class="gm-admin-load-error">Akun belum dapat dimuat. Periksa koneksi dan policy Supabase.</td></tr>';
-            if (pending) pending.innerHTML = `<div class="gm-admin-queue-empty is-error"><span>${icon('fa-triangle-exclamation')}</span><strong>Data belum tersedia</strong><small>Periksa koneksi atau izin tabel di Supabase.</small></div>`;
-        } finally {
-            setLoading(false);
+
+        async function loadData() {
+            const client = window.gmSupabase;
+            if (!client) throw new Error('Koneksi Supabase belum tersedia. Silakan masuk kembali.');
+
+            setLoading(true);
+
+            try {
+                const [
+                    { data: profiles, error: profileError },
+                    { data: roles, error: roleError },
+                    { data: moduleAccess, error: moduleAccessError }
+                ] = await Promise.all([
+                    client.from('profiles')
+                        .select('id,full_name,is_active')
+                        .order('full_name', { ascending: true }),
+
+                    client.from('user_roles')
+                        .select('user_id,role'),
+
+                    client.from('user_module_access')
+                        .select('user_id,module_key,granted_by')
+                ]);
+
+                if (profileError) throw profileError;
+                if (roleError) throw roleError;
+                if (moduleAccessError) throw moduleAccessError;
+
+                state.profiles = profiles || [];
+                state.roles = roles || [];
+                state.moduleAccess = moduleAccess || [];
+
+                renderStats();
+                renderList();
+                renderPending();
+
+                showMessage('Data akun berhasil diperbarui.', 'success');
+
+            } catch (error) {
+                console.error('Gagal memuat Manajemen Admin:', error);
+
+                showMessage(
+                    `Data akun belum bisa dimuat. Pastikan tabel profiles, user_roles, dan user_module_access dapat dibaca oleh role owner. ${error.message || ''}`,
+                    'error'
+                );
+
+                const body = document.getElementById('gmAdminList');
+                const pending = document.getElementById('gmAdminPendingList');
+
+                if (body) {
+                    body.innerHTML = '<tr><td colspan="4" class="gm-admin-load-error">Akun belum dapat dimuat. Periksa koneksi dan policy Supabase.</td></tr>';
+                }
+
+                if (pending) {
+                    pending.innerHTML = `<div class="gm-admin-queue-empty is-error"><span>${icon('fa-triangle-exclamation')}</span><strong>Data belum tersedia</strong><small>Periksa koneksi atau izin tabel di Supabase.</small></div>`;
+                }
+            } finally {
+                setLoading(false);
+            }
         }
-    }
+
 
     function openEditor(profileId) {
         const profile = state.profiles.find(item => item.id === profileId);
@@ -311,6 +375,13 @@
         form.elements.user_id.value = profile.id;
         form.elements.is_active.checked = profile.is_active === true;
         form.querySelectorAll('input[name="roles"]').forEach(input => { input.checked = roles.includes(input.value); });
+        const extraModules = state.moduleAccess
+            .filter(item => item.user_id === profileId)
+            .map(item => item.module_key);
+
+        form.querySelectorAll('input[name="extra_modules"]').forEach(input => {
+            input.checked = extraModules.includes(input.value);
+        });
         updateModulePreview();
         document.getElementById('gmAdminDialogIdentity').textContent = `${profile.full_name || 'Nama belum diisi'} · ID ${String(profile.id).slice(0, 8)}…`;
         document.getElementById('gmAdminDialogMessage').textContent = '';
@@ -323,7 +394,14 @@
         const form = document.getElementById('gmAdminEditForm');
         if (!preview || !form) return;
         const selectedRoles = [...form.querySelectorAll('input[name="roles"]:checked')].map(input => input.value);
-        const moduleKeys = ACCESS?.modulesForRoles(selectedRoles) || ['dashboard'];
+        const selectedExtraModules = [
+            ...form.querySelectorAll('input[name="extra_modules"]:checked')
+        ].map(input => input.value);
+
+        const moduleKeys = ACCESS?.modulesForRoles(
+            selectedRoles,
+            selectedExtraModules
+        ) || ['dashboard'];        
         const taskModules = moduleKeys;
         preview.innerHTML = taskModules.length
             ? taskModules.map(moduleKey => `<span>${html(ACCESS.modules[moduleKey])}</span>`).join('')
@@ -343,9 +421,23 @@
         const dialogMessage = document.getElementById('gmAdminDialogMessage');
         if (!profile) return;
 
-        const selectedRoles = [...form.querySelectorAll('input[name="roles"]:checked')].map(input => input.value);
+        const selectedRoles = [
+            ...form.querySelectorAll('input[name="roles"]:checked')
+        ].map(input => input.value);
+
+        const selectedExtraModules = [
+            ...form.querySelectorAll('input[name="extra_modules"]:checked')
+        ].map(input => input.value);
+
         const isActive = form.elements.is_active.checked;
         const previousRoles = profileRoles(profileId);
+        const previousExtraModules = state.moduleAccess
+            .filter(item => item.user_id === profileId)
+            .map(item => item.module_key);
+
+        const extraModulesChanged =
+            [...selectedExtraModules].sort().join('|') !==
+            [...previousExtraModules].sort().join('|');
         const rolesChanged = [...selectedRoles].sort().join('|') !== [...previousRoles].sort().join('|');
         if (profileId === state.currentUserId && rolesChanged) {
             dialogMessage.textContent = 'Role akun yang sedang digunakan tidak dapat diubah dari sesi ini.';
@@ -404,6 +496,48 @@
                 throw profileError || new Error('Perubahan profil ditolak oleh policy Supabase.');
             }
 
+            if (extraModulesChanged) {
+                const { error: deleteModuleError } = await client
+                    .from('user_module_access')
+                    .delete()
+                    .eq('user_id', profileId);
+
+                if (deleteModuleError) throw deleteModuleError;
+
+                if (selectedExtraModules.length) {
+                    const { error: insertModuleError } = await client
+                        .from('user_module_access')
+                        .insert(
+                            selectedExtraModules.map(moduleKey => ({
+                                user_id: profileId,
+                                module_key: moduleKey,
+                                granted_by: state.currentUserId
+                            }))
+                        );
+
+                    if (insertModuleError) {
+                        // Pulihkan akses tambahan sebelumnya.
+                        if (previousExtraModules.length) {
+                            const { error: restoreError } = await client
+                                .from('user_module_access')
+                                .insert(
+                                    previousExtraModules.map(moduleKey => ({
+                                        user_id: profileId,
+                                        module_key: moduleKey,
+                                        granted_by: state.currentUserId
+                                    }))
+                                );
+
+                            if (restoreError) {
+                                console.error('Pemulihan akses tambahan gagal:', restoreError);
+                            }
+                        }
+
+                        throw insertModuleError;
+                    }
+                }
+            }
+
             closeEditor();
             await loadData();
             showMessage(`Akses ${profile.full_name || 'anggota'} berhasil diperbarui.`, 'success');
@@ -458,6 +592,7 @@
         });
         container.querySelector('#gmAdminEditForm')?.addEventListener('submit', saveAccess);
         container.querySelectorAll('input[name="roles"]').forEach(input => input.addEventListener('change', updateModulePreview));
+        container.querySelectorAll('input[name="extra_modules"]').forEach(input => input.addEventListener('change', updateModulePreview));
         container.querySelector('#gmAdminDialog')?.addEventListener('click', event => {
             if (event.target === event.currentTarget) closeEditor();
         });

@@ -330,7 +330,7 @@
 
                             <div id="measurementRooms" class="msr-rooms"></div>
 
-                            <div class="msr-actions msr-save-actions">
+                            <div class="msr-actions">
                                 <button type="button"
                                         id="cancelMeasurementEdit"
                                         class="msr-btn"
@@ -339,17 +339,9 @@
                                 </button>
 
                                 <button type="submit"
-                                        id="draftMeasurement"
-                                        class="msr-btn msr-draft-btn"
-                                        data-save-status="draft">
-                                    ${ICON.save}Simpan Draft
-                                </button>
-
-                                <button type="submit"
                                         id="saveMeasurement"
-                                        class="msr-btn primary"
-                                        data-save-status="completed">
-                                    ${ICON.save}Simpan
+                                        class="msr-btn primary">
+                                    ${ICON.save}Simpan sebagai Draf
                                 </button>
                             </div>
                         </form>
@@ -544,7 +536,7 @@
                     .limit(1),
 
                 client.from('measurement_openings')
-                    .select('curtain_code,vitrase_code,rail')
+                    .select('curtain_code,vitrase_code,blinds_code,product_code,rail')
                     .limit(1)
             ]);
 
@@ -578,7 +570,7 @@
                 }
 
                 if (button.id === 'addMeasurementRoom') {
-                    this.scrollToNew(this.addRoom());
+                    this.addRoom({ scroll: true });
                     return;
                 }
 
@@ -651,7 +643,7 @@
 
                 if (button.dataset.action === 'add-opening') {
                     const room = button.closest('.msr-room');
-                    if (room) this.scrollToNew(this.addOpening(room));
+                    if (room) this.addOpening(room, { scroll: true });
                     return;
                 }
 
@@ -685,6 +677,7 @@
                 }
 
                 const opening = event.target.closest('.msr-opening');
+
                 if (!opening || !root.contains(opening)) return;
 
                 if (event.target.matches('[name="product_type"]')) {
@@ -859,7 +852,24 @@
         // =====================================================
         // RUANGAN DAN BUKAAN
         // =====================================================
-        addRoom() {
+        // Scroll halus ke elemen yang baru ditambahkan setelah DOM selesai diperbarui.
+        scrollToAddedElement(element) {
+            if (!element) return;
+
+            requestAnimationFrame(() => {
+                if (!element.isConnected) return;
+
+                const rect = element.getBoundingClientRect();
+                const targetTop = window.scrollY + rect.top - 24;
+
+                window.scrollTo({
+                    top: Math.max(0, targetTop),
+                    behavior: 'smooth'
+                });
+            });
+        },
+
+        addRoom({ scroll = false } = {}) {
             const container = document.getElementById('measurementRooms');
             if (!container) return;
 
@@ -898,14 +908,34 @@
                 </div>
 
                 <div class="msr-openings"></div>
+
+
             `;
 
             container.appendChild(room);
             this.addOpening(room);
-            return room;
+
+            if (scroll) this.scrollToAddedElement(room);
         },
 
-        addOpening(room) {
+        updateProductCodeFields(opening) {
+            if (!opening) return;
+
+            const product = opening.querySelector('[name="product_type"]')?.value || 'Gorden';
+            const visibility = {
+                curtain_code: ['Gorden', 'Gorden + Vitrase', 'Spending Gorden'],
+                vitrase_code: ['Vitrase', 'Gorden + Vitrase', 'Spending Vitrase'],
+                blinds_code: ['Blinds'],
+                product_code: ['Lainnya']
+            };
+
+            Object.entries(visibility).forEach(([fieldName, categories]) => {
+                const field = opening.querySelector(`[data-code-field="${fieldName}"]`);
+                if (field) field.hidden = !categories.includes(product);
+            });
+        },
+
+        addOpening(room, { scroll = false } = {}) {
             const container = room?.querySelector('.msr-openings');
             if (!container) return;
 
@@ -991,42 +1021,42 @@
                     </label>
                 </div>
 
-                <details class="msr-more">
+                <details class="msr-more" open>
                     <summary>Detail Tambahan Kain dan Rel ${ICON.chevron}</summary>
 
                     <div class="msr-more-body">
-<div class="msr-grid2 msr-product-codes">
-                            <label class="msr-f" data-code-field="curtain">
+                        <div class="msr-grid2 msr-custom">
+                            <label class="msr-f" data-code-field="curtain_code" hidden>
                                 <span>Kode Gorden</span>
                                 <input name="curtain_code" placeholder="Contoh: BO-001">
                             </label>
 
-                            <label class="msr-f" data-code-field="vitrase">
+                            <label class="msr-f" data-code-field="vitrase_code" hidden>
                                 <span>Kode Vitrase</span>
                                 <input name="vitrase_code" placeholder="Contoh: VT-001">
                             </label>
 
-                            <label class="msr-f" data-code-field="blinds">
-                                <span>Kode Blinds</span>
-                                <input name="blinds_code" placeholder="Masukkan kode blinds">
+                            <label class="msr-f" data-code-field="blinds_code" hidden>
+                                <span>Kode Blind</span>
+                                <input name="blinds_code" placeholder="Contoh: BL-001">
                             </label>
 
-                            <label class="msr-f" data-code-field="other">
-                                <span>Kode Produk Manual</span>
+                            <label class="msr-f" data-code-field="product_code" hidden>
+                                <span>Kode Produk</span>
                                 <input name="product_code" placeholder="Masukkan kode produk">
+                            </label>
+
+                            <label class="msr-f msr-full">
+                                <span>Rel</span>
+                                <input name="rail" placeholder="Contoh: Aluminium double track">
                             </label>
                         </div>
 
                         <label class="msr-f">
-                            <span>Rel</span>
-                            <input name="rail" placeholder="Contoh: Aluminium double track">
-                        </label>
-
-                        <label class="msr-f">
-                            <span>Tambahan</span>
+                            <span>Catatan Tambahan</span>
                             <textarea name="installation_notes"
                                       rows="2"
-                                      placeholder="Contoh: Rel dipasang ke plafon"></textarea>
+                                      placeholder="Catatan opsional untuk ukuran ini"></textarea>
                         </label>
                     </div>
                 </details>
@@ -1035,41 +1065,8 @@
             container.appendChild(opening);
             this.updateProductCodeFields(opening);
             this.renumber();
-            return opening;
-        },
 
-        // Gulir halus ke kartu yang baru ditambahkan, lalu fokus ke kolom pertamanya.
-        scrollToNew(element) {
-            if (!element) return;
-            const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-            element.style.scrollMarginTop = '88px';
-            requestAnimationFrame(() => {
-                element.scrollIntoView({
-                    behavior: reduceMotion ? 'auto' : 'smooth',
-                    block: 'start'
-                });
-                element.querySelector('input, select, textarea')?.focus({ preventScroll: true });
-            });
-        },
-
-        updateProductCodeFields(opening) {
-            if (!opening) return;
-
-            const product = String(
-                opening.querySelector('[name="product_type"]')?.value || 'Gorden'
-            ).trim().toLowerCase();
-
-            const show = {
-                curtain: ['gorden', 'gorden + vitrase', 'spending gorden'].includes(product),
-                vitrase: ['vitrase', 'gorden + vitrase', 'spending vitrase'].includes(product),
-                blinds: product === 'blinds',
-                other: product === 'lainnya'
-            };
-
-            Object.entries(show).forEach(([key, visible]) => {
-                const field = opening.querySelector(`[data-code-field="${key}"]`);
-                if (field) field.hidden = !visible;
-            });
+            if (scroll) this.scrollToAddedElement(opening);
         },
 
         // =====================================================
@@ -1280,16 +1277,17 @@
                     // Simpan kolom lama agar tidak hilang saat disimpan ulang.
                     roomElement.dataset.legacy = JSON.stringify(
                         Object.fromEntries(
-                            LEGACY_ROOM_FIELDS.map(key => [key, roomData[key] ?? null])
+                            [...LEGACY_ROOM_FIELDS,
+                                'default_curtain_code',
+                                'default_vitrase_code',
+                                'default_rail',
+                                'notes'
+                            ].map(key => [key, roomData[key] ?? null])
                         )
                     );
 
                     const roomFields = {
-                        room_name: roomData.room_name,
-                        default_curtain_code: this.pick(roomData, 'default_curtain_code', 'default_fabric_code'),
-                        default_vitrase_code: this.pick(roomData, 'default_vitrase_code'),
-                        default_rail: this.pick(roomData, 'default_rail', 'default_rail_type'),
-                        room_notes: roomData.notes
+                        room_name: roomData.room_name
                     };
 
                     Object.entries(roomFields).forEach(([name, value]) => {
@@ -1320,11 +1318,11 @@
                                 width_cm: openingData.width_cm,
                                 height_cm: openingData.height_cm,
                                 quantity: openingData.quantity,
-                                curtain_code: this.pick(openingData, 'curtain_code', 'fabric_code'),
-                                vitrase_code: this.pick(openingData, 'vitrase_code'),
-                                blinds_code: this.pick(openingData, 'blinds_code'),
-                                product_code: this.pick(openingData, 'product_code'),
-                                rail: this.pick(openingData, 'rail', 'rail_type'),
+                                curtain_code: this.pick(openingData, 'curtain_code', 'fabric_code') || roomData.default_curtain_code || roomData.default_fabric_code || '',
+                                vitrase_code: this.pick(openingData, 'vitrase_code') || roomData.default_vitrase_code || '',
+                                blinds_code: openingData.blinds_code || '',
+                                product_code: openingData.product_code || '',
+                                rail: this.pick(openingData, 'rail', 'rail_type') || roomData.default_rail || roomData.default_rail_type || '',
                                 installation_notes: openingData.installation_notes
                             };
 
@@ -1332,6 +1330,7 @@
                                 const field = openingElement.querySelector(`[name="${name}"]`);
                                 if (field) field.value = value ?? '';
                             });
+
                             this.updateProductCodeFields(openingElement);
                         });
                 });
@@ -1339,6 +1338,9 @@
                 if (!rooms?.length) this.addRoom();
 
                 this.renumber();
+
+                const saveButton = document.getElementById('saveMeasurement');
+                if (saveButton) saveButton.lastChild.textContent = 'Simpan Perubahan';
 
                 const cancelButton = document.getElementById('cancelMeasurementEdit');
                 if (cancelButton) cancelButton.hidden = false;
@@ -1375,6 +1377,9 @@
 
             this.addRoom();
 
+            const saveButton = document.getElementById('saveMeasurement');
+            if (saveButton) saveButton.lastChild.textContent = 'Simpan sebagai Draf';
+
             const cancelButton = document.getElementById('cancelMeasurementEdit');
             if (cancelButton) cancelButton.hidden = true;
 
@@ -1396,9 +1401,7 @@
 
             const client = this.getClient();
             const form = event.target;
-            const button = event.submitter || document.getElementById('saveMeasurement');
-            const saveButtons = [...document.querySelectorAll('#saveMeasurement, #draftMeasurement')];
-            const targetStatus = button?.dataset.saveStatus === 'draft' ? 'draft' : 'completed';
+            const button = document.getElementById('saveMeasurement');
 
             if (!client) {
                 this.showMessage('Supabase tidak ditemukan.', true);
@@ -1480,9 +1483,8 @@
                 return;
             }
 
-            saveButtons.forEach(item => { item.disabled = true; });
-            if (button) button.dataset.originalText = button.textContent.trim();
-            if (button) button.textContent = editing ? 'Menyimpan Perubahan...' : 'Menyimpan...';
+            button.disabled = true;
+            button.lastChild.textContent = editing ? 'Menyimpan Perubahan...' : 'Menyimpan...';
 
             let measurementId = null;
 
@@ -1567,9 +1569,10 @@
 
                     measurement_category: category,
 
-                    status: targetStatus,
+                    status: existingMeasurement?.status || 'draft',
 
-                    general_notes: null
+                    general_notes:
+                        String(formData.get('general_notes') || '').trim() || null
                 };
 
                 let measurement;
@@ -1649,10 +1652,10 @@
                         ...legacyRoom,
                         measurement_id: measurementId,
                         room_name: roomValue('room_name'),
-                        default_curtain_code: roomValue('default_curtain_code') || legacyRoom.default_curtain_code || null,
-                        default_vitrase_code: roomValue('default_vitrase_code') || legacyRoom.default_vitrase_code || null,
-                        default_rail: roomValue('default_rail') || legacyRoom.default_rail || null,
-                        notes: roomValue('room_notes') || null
+                        default_curtain_code: legacyRoom.default_curtain_code || null,
+                        default_vitrase_code: legacyRoom.default_vitrase_code || null,
+                        default_rail: legacyRoom.default_rail || null,
+                        notes: legacyRoom.notes || null
                     };
 
                     const { data: savedRoom, error: roomError } = await client
@@ -1693,12 +1696,9 @@
                             use_room_defaults: false,
                             curtain_code: field('curtain_code') || null,
                             vitrase_code: field('vitrase_code') || null,
-
                             blinds_code: field('blinds_code') || null,
                             product_code: field('product_code') || null,
-
                             rail: field('rail') || null,
-
                             installation_notes: field('installation_notes') || null
                         };
 
@@ -1728,10 +1728,12 @@
                 const cancelButton = document.getElementById('cancelMeasurementEdit');
                 if (cancelButton) cancelButton.hidden = true;
 
-
+                button.lastChild.textContent = 'Simpan sebagai Draf';
 
                 this.showMessage(
-                    `${editing ? 'Perubahan' : 'Pengukuran'} ${measurementRecord.measurement_number} berhasil ${targetStatus === 'draft' ? 'disimpan sebagai draft' : 'disimpan'}.`
+                    editing
+                        ? `Perubahan pengukuran ${measurementRecord.measurement_number} berhasil disimpan.`
+                        : `Pengukuran berhasil disimpan untuk ${customer.full_name}.`
                 );
 
                 await this.init();
@@ -1749,11 +1751,11 @@
                 this.showMessage('Gagal menyimpan pengukuran: ' + message, true);
 
             } finally {
-                saveButtons.forEach(item => { item.disabled = false; });
-                if (button && button.dataset.originalText) {
-                    button.textContent = button.dataset.originalText;
-                    delete button.dataset.originalText;
-                }
+                button.disabled = false;
+
+                button.lastChild.textContent = this.editingMeasurementId
+                    ? 'Simpan Perubahan'
+                    : 'Simpan sebagai Draf';
             }
         },
 
@@ -2010,8 +2012,8 @@
                             <td>${lines([
                                 curtainCode ? 'Gorden: ' + curtainCode : '',
                                 vitraseCode ? 'Vitrase: ' + vitraseCode : '',
-                                blindsCode ? 'Blinds: ' + blindsCode : '',
-                                productCode ? 'Manual: ' + productCode : ''
+                                blindsCode ? 'Blind: ' + blindsCode : '',
+                                productCode ? 'Produk: ' + productCode : ''
                             ])}</td>
                             <td>${lines([rail])}</td>
                             <td>${lines([room.notes, opening.installation_notes])}</td>
@@ -2134,7 +2136,7 @@
                                     <th>Produk</th>
                                     <th>Lebar × Tinggi (cm)</th>
                                     <th>Qty</th>
-                                    <th>Kode Gorden / Vitrase</th>
+                                    <th>Kode Produk</th>
                                     <th>Rel</th>
                                     <th>Tambahan / Catatan</th>
                                 </tr>
