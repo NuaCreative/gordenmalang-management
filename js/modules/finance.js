@@ -1280,7 +1280,8 @@
                                     })
                                 )}
                             </small>
-                        </td>                        git<td>${escapeHTML(row.description)}<small>${escapeHTML([row.meta, row.category].filter(Boolean).join(' · '))}</small></td>
+                        </td>
+                        <td>${escapeHTML(row.description)}<small>${escapeHTML([row.meta, row.category].filter(Boolean).join(' · '))}</small></td>
                         <td class="fin-muted">${escapeHTML(accountName(row.accountId))}</td>
                         <td class="numeric is-positive">${escapeHTML(money(row.amount))}</td>
                     </tr>`).join('')
