@@ -237,6 +237,8 @@
         sales: [],
         fundAllocations: [],
         currentRange: null,
+        incomeListOpen: false,
+        expenseListOpen: false,
 
         render() {
             const today = getToday();
@@ -278,11 +280,19 @@
                                 <div class="finance-form-footer"><small>Pemasukan ini menambah saldo dan laporan arus kas. Jangan catat transfer antar rekening sendiri sebagai pemasukan.</small><button type="submit" class="fin-btn is-primary">Simpan Pemasukan</button></div>
                                 <p id="financeIncomeFormMessage" class="finance-form-message" role="status" aria-live="polite"></p>
                             </form>
-                            <div class="fin-table-wrap"><table class="fin-table">
-                                <thead><tr><th>Tanggal & Jam</th><th>Keterangan</th><th>Akun</th><th class="numeric">Nominal</th></tr></thead>
-                                <tbody id="financeIncomeBody"><tr><td colspan="4" class="fin-empty">Memuat pemasukan...</td></tr></tbody>
-                            </table></div>
-                            <div class="fin-card-foot" id="financeIncomeFoot"></div>
+                            <div class="fin-card-toggle-bar">
+                                <button type="button" class="fin-collapse-btn" id="financeToggleIncomeList" aria-expanded="false" aria-controls="financeIncomeCollapse">
+                                    <span id="financeIncomeSummaryText">Lihat rincian pemasukan</span>
+                                    <span class="fin-collapse-chevron" aria-hidden="true">▾</span>
+                                </button>
+                            </div>
+                            <div id="financeIncomeCollapse" class="fin-collapsible" hidden>
+                                <div class="fin-table-wrap"><table class="fin-table">
+                                    <thead><tr><th>Tanggal & Jam</th><th>Keterangan</th><th>Akun</th><th class="numeric">Nominal</th></tr></thead>
+                                    <tbody id="financeIncomeBody"><tr><td colspan="4" class="fin-empty">Memuat pemasukan...</td></tr></tbody>
+                                </table></div>
+                                <div class="fin-card-foot" id="financeIncomeFoot"></div>
+                            </div>
                         </section>
 
                         <section class="fin-card is-expense">
@@ -310,11 +320,19 @@
                                 <div class="finance-form-footer"><small>Pengeluaran berstatus belum dibayar tidak mengurangi saldo akun sampai dibayar.</small><button type="submit" class="fin-btn is-primary">Simpan Pengeluaran</button></div>
                                 <p id="financeFormMessage" class="finance-form-message" role="status" aria-live="polite"></p>
                             </form>
-                            <div class="fin-table-wrap"><table class="fin-table">
-                                <thead><tr><th>Tanggal</th><th>Keterangan</th><th>Status</th><th class="numeric">Nominal</th></tr></thead>
-                                <tbody id="financeExpenseBody"><tr><td colspan="4" class="fin-empty">Memuat pengeluaran...</td></tr></tbody>
-                            </table></div>
-                            <div class="fin-card-foot" id="financeExpenseFoot"></div>
+                            <div class="fin-card-toggle-bar">
+                                <button type="button" class="fin-collapse-btn" id="financeToggleExpenseList" aria-expanded="false" aria-controls="financeExpenseCollapse">
+                                    <span id="financeExpenseSummaryText">Lihat rincian pengeluaran</span>
+                                    <span class="fin-collapse-chevron" aria-hidden="true">▾</span>
+                                </button>
+                            </div>
+                            <div id="financeExpenseCollapse" class="fin-collapsible" hidden>
+                                <div class="fin-table-wrap"><table class="fin-table">
+                                    <thead><tr><th>Tanggal</th><th>Keterangan</th><th>Status</th><th class="numeric">Nominal</th></tr></thead>
+                                    <tbody id="financeExpenseBody"><tr><td colspan="4" class="fin-empty">Memuat pengeluaran...</td></tr></tbody>
+                                </table></div>
+                                <div class="fin-card-foot" id="financeExpenseFoot"></div>
+                            </div>
                         </section>
                     </div>
 
@@ -944,6 +962,18 @@
                     form.hidden = !form.hidden;
                     button.textContent = form.hidden ? '+ Catat pemasukan' : 'Tutup formulir';
                     if (!form.hidden) form.querySelector('[name="description"]')?.focus();
+                }
+
+                if (button.closest('#financeToggleIncomeList')) {
+                    this.incomeListOpen = !this.incomeListOpen;
+                    this.renderLedgers();
+                    return;
+                }
+
+                if (button.closest('#financeToggleExpenseList')) {
+                    this.expenseListOpen = !this.expenseListOpen;
+                    this.renderLedgers();
+                    return;
                 }
             });
 
@@ -1759,6 +1789,25 @@ categoryName(id) {
             };
             foot(incomes, 'financeIncomeFoot');
             foot(outgoing, 'financeExpenseFoot');
+
+            const syncCollapse = (btnId, panelId, labelId, isOpen, count, noun) => {
+                const btn = document.getElementById(btnId);
+                const panel = document.getElementById(panelId);
+                const label = document.getElementById(labelId);
+                if (panel) panel.hidden = !isOpen;
+                if (btn) {
+                    btn.setAttribute('aria-expanded', String(isOpen));
+                    btn.classList.toggle('is-open', isOpen);
+                }
+                if (label) {
+                    label.textContent = isOpen
+                        ? `Sembunyikan rincian ${noun} (${count.toLocaleString('id-ID')} catatan)`
+                        : `Lihat rincian ${noun} (${count.toLocaleString('id-ID')} catatan)`;
+                }
+            };
+
+            syncCollapse('financeToggleIncomeList', 'financeIncomeCollapse', 'financeIncomeSummaryText', this.incomeListOpen, incomes.length, 'pemasukan');
+            syncCollapse('financeToggleExpenseList', 'financeExpenseCollapse', 'financeExpenseSummaryText', this.expenseListOpen, outgoing.length, 'pengeluaran');
         },
 
         getReceivables() {

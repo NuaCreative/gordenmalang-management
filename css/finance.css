@@ -282,3 +282,12 @@
 }
 .finance-fund-allocation-row b.is-positive{color:var(--fin-inc)}
 .finance-fund-allocation-row b.is-negative{color:var(--fin-exp)}
+
+/* Daftar pemasukan & pengeluaran minimalis (tertutup hingga diklik) */
+.fin-card-toggle-bar{padding:0 24px 16px}
+.fin-collapse-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--fin-line);border-radius:10px;background:var(--fin-soft);color:var(--fin-ink);font:500 13px/1.2 inherit;font-family:inherit;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.fin-collapse-btn:hover{border-color:var(--fin-navy);background:#f5f5f3}
+.fin-collapse-chevron{font-size:12px;color:var(--fin-muted);transition:transform .2s ease}
+.fin-collapse-btn.is-open .fin-collapse-chevron{transform:rotate(180deg)}
+.fin-collapsible{border-top:1px solid var(--fin-line)}
+@media (max-width:720px){.fin-card-toggle-bar{padding-left:16px;padding-right:16px}}
