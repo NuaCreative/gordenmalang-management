@@ -219,6 +219,7 @@
         categories: [],
         categoriesReady: true,
         editing: null,
+        editingIndraManualId: null,
         manageKind: 'expense',
         renamingCategoryId: null,
         payments: [],
@@ -333,7 +334,7 @@
                                 <div class="finance-account-top">
                                     <span class="finance-account-icon">%</span>
                                     <div>
-                                        <strong>10% Pak Indra</strong>
+                                        <strong>Pak Indra</strong>
                                         <small>Pembagian hasil</small>
                                     </div>
                                 </div>
@@ -350,8 +351,35 @@
 
                                 <small class="finance-account-date">Penjualan sejak 1 Desember 2026</small>
 
-                                <button type="button" class="finance-opening-toggle" data-finance-fund-edit="indra">Atur saldo awal</button>
-                                <form id="financeIndraOpeningForm" class="finance-fund-form" hidden>
+                                <details class="finance-fund-history">
+                                    <summary>Lihat riwayat</summary>
+                                    <div id="financeIndraManualList" class="finance-fund-allocation-list"></div>
+                                </details>
+
+                                <div class="finance-opening-actions" style="justify-content:flex-start;flex-wrap:wrap;margin-top:auto">
+                                    <button type="button" class="finance-opening-toggle" data-finance-fund-edit="indra_manual">+ Tambah hak manual</button>
+                                    <button type="button" class="finance-opening-toggle" data-finance-fund-edit="indra">Atur saldo awal</button>
+                                </div>
+
+                                <form id="financeIndraManualForm" class="finance-fund-form" method="dialog" hidden>
+                                    <input type="hidden" name="id" value="">
+                                    <label>Nominal hak manual (Rp)
+                                        <input type="number" name="amount" min="1" step="1" placeholder="Contoh: 250000" required>
+                                    </label>
+                                    <label>Tanggal pencatatan
+                                        <input type="date" name="allocation_date" value="${today}" max="${today}" required>
+                                    </label>
+                                    <label>Keterangan
+                                        <input type="text" name="description" maxlength="200" placeholder="Contoh: Koreksi komisi / bonus Pak Indra">
+                                    </label>
+                                    <div class="finance-form-footer">
+                                        <button type="button" class="finance-opening-cancel" data-finance-fund-cancel>Batal</button>
+                                        <button type="submit" class="finance-opening-save">Simpan catatan</button>
+                                    </div>
+                                    <p class="finance-form-message" role="status"></p>
+                                </form>
+
+                                <form id="financeIndraOpeningForm" class="finance-fund-form" method="dialog" hidden>
                                     <label>Saldo awal Pak Indra (Rp)
                                         <input type="number" name="amount" min="0" step="1" required>
                                     </label>
@@ -386,24 +414,21 @@
                                 <small class="finance-account-date">Alokasi dikurangi pengeluaran iklan yang sudah dibayar</small>
 
                                 <details class="finance-fund-history">
-                                    <summary>Riwayat alokasi</summary>
+                                    <summary>Lihat riwayat</summary>
                                     <div id="financeAdAllocations" class="finance-fund-allocation-list"></div>
                                 </details>
 
-                                <button type="button" class="finance-opening-toggle" data-finance-fund-edit="advertising">Tambah alokasi iklan</button>
-                                <form id="financeAdAllocationForm" class="finance-fund-form" hidden>
-                                    <label>Nominal alokasi (Rp)
-                                        <input type="number" name="amount" min="1" step="1" required>
-                                    </label>
-                                    <label>Tanggal alokasi
-                                        <input type="date" name="allocation_date" value="${today}" max="${today}" required>
+                                <button type="button" class="finance-opening-toggle" data-finance-fund-edit="advertising">Ubah saldo awal</button>
+                                <form id="financeAdAllocationForm" class="finance-fund-form" method="dialog" hidden>
+                                    <label>Saldo awal dana iklan (Rp)
+                                        <input type="number" name="amount" min="0" step="1" required>
                                     </label>
                                     <label>Keterangan
-                                        <input type="text" name="description" maxlength="200" placeholder="Contoh: Tambahan budget Meta Ads">
+                                        <input type="text" name="description" maxlength="200" placeholder="Keterangan saldo awal iklan">
                                     </label>
                                     <div class="finance-form-footer">
                                         <button type="button" class="finance-opening-cancel" data-finance-fund-cancel>Batal</button>
-                                        <button type="submit" class="finance-opening-save">Simpan alokasi</button>
+                                        <button type="submit" class="finance-opening-save">Simpan saldo awal</button>
                                     </div>
                                     <p class="finance-form-message" role="status"></p>
                                 </form>
@@ -559,6 +584,13 @@
         },
 
         async init() {
+            try {
+                const url = new URL(window.location.href);
+                if (url.searchParams.has('allocation_date') && url.searchParams.has('amount')) {
+                    ['id', 'amount', 'allocation_date', 'description'].forEach(k => url.searchParams.delete(k));
+                    window.history.replaceState({}, '', url.pathname + (url.searchParams.toString() ? '?' + url.searchParams.toString() : '') + url.hash);
+                }
+            } catch (_) {}
             this.bindEvents();
             try {
                 await this.loadData();
@@ -600,6 +632,17 @@
 
             if (!window.__gmFinanceGlobalBound) {
                 window.__gmFinanceGlobalBound = true;
+                document.addEventListener('submit', event => {
+                    const f = event.target;
+                    if (f instanceof HTMLFormElement && (
+                        f.id === 'financeIndraManualForm' ||
+                        f.id === 'financeIndraOpeningForm' ||
+                        f.id === 'financeAdAllocationForm' ||
+                        f.classList.contains('finance-opening-form')
+                    )) {
+                        event.preventDefault();
+                    }
+                }, true);
                 const closeMenus = () => document.querySelectorAll('.gm-finance .fin-menu').forEach(menu => {
                     menu.hidden = true;
                     menu.parentElement?.querySelector('[data-finance-menu]')?.setAttribute('aria-expanded', 'false');
@@ -623,6 +666,22 @@
             const incomeForm = root.querySelector('#financeIncomeForm');
             incomeForm?.addEventListener('submit', event => this.saveManualIncome(event));
 
+            const indraManualForm = root.querySelector('#financeIndraManualForm');
+            if (indraManualForm) {
+                indraManualForm.noValidate = true;
+                indraManualForm.addEventListener('submit', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.saveFundAllocation(indraManualForm, 'indra_manual');
+                });
+                const indraManualSubmitBtn = indraManualForm.querySelector('button[type="submit"], .finance-opening-save');
+                indraManualSubmitBtn?.addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.saveFundAllocation(indraManualForm, 'indra_manual');
+                });
+            }
+
             root.addEventListener('submit', event => {
                 const form = event.target;
                 if (!(form instanceof HTMLFormElement)) return;
@@ -633,6 +692,9 @@
                 } else if (form.id === 'financeIndraOpeningForm') {
                     event.preventDefault();
                     this.saveFundAllocation(form, 'indra_opening');
+                } else if (form.id === 'financeIndraManualForm') {
+                    event.preventDefault();
+                    this.saveFundAllocation(form, 'indra_manual');
                 } else if (form.id === 'financeAdAllocationForm') {
                     event.preventDefault();
                     this.saveFundAllocation(form, 'advertising');
@@ -715,23 +777,90 @@
                     return;
                 }
 
+                if (button.dataset.financeIndraManualEdit) {
+                    if (!this.canEditFunds()) return;
+                    const itemId = String(button.dataset.financeIndraManualEdit);
+                    const item = this.fundAllocations.find(entry =>
+                        entry.fund_type === 'indra_manual' && String(entry.id) === itemId
+                    );
+                    const form = root.querySelector('#financeIndraManualForm');
+                    const openingForm = root.querySelector('#financeIndraOpeningForm');
+                    if (openingForm) openingForm.hidden = true;
+                    if (item && form) {
+                        this.editingIndraManualId = item.id;
+                        form.hidden = false;
+                        const idInput = form.querySelector('[name="id"]');
+                        const amountInput = form.querySelector('[name="amount"]');
+                        const dateInput = form.querySelector('[name="allocation_date"]');
+                        const descInput = form.querySelector('[name="description"]');
+                        const submitBtn = form.querySelector('[type="submit"]');
+                        const msg = form.querySelector('.finance-form-message');
+                        if (idInput) idInput.value = String(item.id);
+                        if (amountInput) amountInput.value = String(Math.max(0, Number(item.amount) || 0));
+                        if (dateInput) dateInput.value = dateKey(item.allocation_date) || getToday();
+                        if (descInput) descInput.value = item.description || '';
+                        if (submitBtn) submitBtn.textContent = 'Simpan perubahan';
+                        if (msg) msg.textContent = '';
+                        amountInput?.focus();
+                    }
+                    return;
+                }
+
+                if (button.dataset.financeIndraManualDelete) {
+                    if (!this.canEditFunds()) return;
+                    this.deleteIndraManual(button.dataset.financeIndraManualDelete);
+                    return;
+                }
+
                 if (button.dataset.financeFundEdit) {
                     if (!this.canEditFunds()) return;
-                    const formId = button.dataset.financeFundEdit === 'indra'
-                        ? 'financeIndraOpeningForm'
-                        : 'financeAdAllocationForm';
+                    const formMap = {
+                        indra: 'financeIndraOpeningForm',
+                        indra_manual: 'financeIndraManualForm',
+                        advertising: 'financeAdAllocationForm'
+                    };
+                    const formId = formMap[button.dataset.financeFundEdit];
+                    if (!formId) return;
+                    if (button.dataset.financeFundEdit === 'indra' || button.dataset.financeFundEdit === 'indra_manual') {
+                        const otherId = button.dataset.financeFundEdit === 'indra' ? 'financeIndraManualForm' : 'financeIndraOpeningForm';
+                        const otherForm = root.querySelector('#' + otherId);
+                        if (otherForm) otherForm.hidden = true;
+                    }
                     const form = root.querySelector('#' + formId);
                     if (form) {
-                        form.hidden = !form.hidden;
+                        const wasEditingManual = button.dataset.financeFundEdit === 'indra_manual' &&
+                            Boolean(form.querySelector('[name="id"]')?.value);
+                        if (button.dataset.financeFundEdit === 'indra_manual') {
+                            this.editingIndraManualId = null;
+                            form.reset();
+                            const idInput = form.querySelector('[name="id"]');
+                            const dateInput = form.querySelector('[name="allocation_date"]');
+                            const submitBtn = form.querySelector('[type="submit"]');
+                            const msg = form.querySelector('.finance-form-message');
+                            if (idInput) idInput.value = '';
+                            if (dateInput) dateInput.value = getToday();
+                            if (submitBtn) submitBtn.textContent = 'Simpan catatan';
+                            if (msg) msg.textContent = '';
+                        }
+                        form.hidden = wasEditingManual ? false : !form.hidden;
                         if (!form.hidden) form.querySelector('input:not([type="hidden"])')?.focus();
                     }
                     return;
                 }
 
                 if (button.hasAttribute('data-finance-fund-cancel')) {
+                    this.editingIndraManualId = null;
                     const form = button.closest('.finance-fund-form');
                     if (form) {
                         form.reset();
+                        const idInput = form.querySelector('[name="id"]');
+                        const dateInput = form.querySelector('[name="allocation_date"]');
+                        const submitBtn = form.querySelector('[type="submit"]');
+                        if (idInput) idInput.value = '';
+                        if (dateInput) dateInput.value = getToday();
+                        if (submitBtn && form.id === 'financeIndraManualForm') {
+                            submitBtn.textContent = 'Simpan catatan';
+                        }
                         form.hidden = true;
                         const message = form.querySelector('.finance-form-message');
                         if (message) message.textContent = '';
@@ -942,8 +1071,14 @@
                 nameKey(category.name) === '10% pak indra'
             );
 
-            // Pemasukan manual kategori 10% Pak Indra
-            const manualIndraIncome = this.manualIncomes
+            // Catatan hak manual 10% Pak Indra (tidak memengaruhi saldo kas/ATM GM)
+            const indraManualNotes = this.fundAllocations
+                .filter(item => item.fund_type === 'indra_manual' && dateKey(item.allocation_date) >= startDate)
+                .sort((a, b) => dateKey(b.allocation_date).localeCompare(dateKey(a.allocation_date)));
+            const manualIndraNotesTotal = sumAmounts(indraManualNotes, item => Math.abs(Number(item.amount) || 0));
+
+            // Pemasukan manual kategori 10% Pak Indra (jika ada di buku kas)
+            const manualIndraEntryTotal = this.manualIncomes
                 .filter(income =>
                     dateKey(income.income_date) >= startDate &&
                     indraIncomeCategory &&
@@ -952,6 +1087,8 @@
                 .reduce((sum, income) =>
                     sum + Math.abs(Number(income.amount) || 0), 0
                 );
+
+            const manualIndraIncome = manualIndraNotesTotal + manualIndraEntryTotal;
 
             // Pengeluaran 10% Pak Indra yang sudah dibayar
             const paidIndra = this.expenses.filter(expense =>
@@ -992,7 +1129,7 @@
 
             const adAllocations = this.fundAllocations
                 .filter(item => item.fund_type === 'advertising' && dateKey(item.allocation_date) >= startDate)
-                .sort((a, b) => dateKey(a.allocation_date).localeCompare(dateKey(b.allocation_date)));
+                .sort((a, b) => dateKey(b.allocation_date).localeCompare(dateKey(a.allocation_date)));
             const allocatedAds = sumAmounts(adAllocations, item => item.amount);
             const remainingAds = allocatedAds - paidAds;
 
@@ -1019,16 +1156,37 @@
                 if (descriptionInput) descriptionInput.value = opening?.description || '';
             }
 
+            const indraManualList = document.getElementById('financeIndraManualList');
+            if (indraManualList) {
+                indraManualList.innerHTML = this.renderIndraMovementList(
+                    startDate,
+                    sales,
+                    indraManualNotes,
+                    manualIndraEntryTotal,
+                    indraCategory,
+                    indraIncomeCategory
+                );
+            }
+
+            const adOpening = this.fundAllocations.find(item =>
+                item.fund_type === 'advertising' && dateKey(item.allocation_date) === startDate
+            ) || this.fundAllocations.find(item => item.fund_type === 'advertising');
+
+            const adForm = document.getElementById('financeAdAllocationForm');
+            if (adForm && !adForm.matches(':focus-within')) {
+                const amountInput = adForm.querySelector('[name="amount"]');
+                const descriptionInput = adForm.querySelector('[name="description"]');
+                if (amountInput) amountInput.value = adOpening ? String(Math.max(0, Number(adOpening.amount) || 0)) : '';
+                if (descriptionInput) descriptionInput.value = adOpening?.description || '';
+            }
+
             const allocationList = document.getElementById('financeAdAllocations');
             if (allocationList) {
-                allocationList.innerHTML = adAllocations.length
-                    ? adAllocations.map(item => `
-                        <div class="finance-fund-allocation-row">
-                            <span><strong>${escapeHTML(item.description || 'Alokasi iklan')}</strong><small>${escapeHTML(formatDate(item.allocation_date))}</small></span>
-                            <b>${escapeHTML(money(item.amount))}</b>
-                        </div>
-                    `).join('')
-                    : '<p class="finance-fund-empty">Belum ada alokasi dana iklan.</p>';
+                allocationList.innerHTML = this.renderAdMovementList(
+                    startDate,
+                    adAllocations,
+                    adCategory
+                );
             }
 
             panel.querySelectorAll('[data-finance-fund-edit]').forEach(button => {
@@ -1050,7 +1208,7 @@
             const message = form.querySelector('.finance-form-message');
             const saveButton = form.querySelector('[type="submit"]');
 
-            if (!Number.isFinite(amount) || amount < 0 || (fundType === 'advertising' && amount <= 0)) {
+            if (!Number.isFinite(amount) || amount < 0 || (fundType === 'indra_manual' && amount <= 0)) {
                 if (message) message.textContent = 'Masukkan nominal yang valid.';
                 return;
             }
@@ -1072,18 +1230,53 @@
                         ? await client.from('finance_fund_allocations').update(payload).eq('id', existing.id)
                         : await client.from('finance_fund_allocations').insert(payload);
                     if (result.error) throw result.error;
-                } else {
+                } else if (fundType === 'indra_manual') {
+                    const rawEditId = normalizeName(data.get('id')) || (this.editingIndraManualId != null ? String(this.editingIndraManualId) : '');
+                    const targetItem = rawEditId
+                        ? this.fundAllocations.find(entry => entry.fund_type === 'indra_manual' && String(entry.id) === rawEditId)
+                        : null;
+                    const editId = targetItem ? targetItem.id : rawEditId;
                     const allocationDate = dateKey(data.get('allocation_date'));
                     if (!allocationDate || allocationDate < BOOKKEEPING_START_DATE || allocationDate > getToday()) {
-                        throw new Error('Tanggal alokasi harus mulai 1 Desember 2026 dan tidak boleh melebihi hari ini.');
+                        throw new Error('Tanggal catatan harus mulai 1 Desember 2026 dan tidak boleh melebihi hari ini.');
                     }
-                    const { error } = await client.from('finance_fund_allocations').insert({
-                        fund_type: 'advertising',
+                    const payload = {
+                        fund_type: 'indra_manual',
                         amount,
                         allocation_date: allocationDate,
-                        description: normalizeName(data.get('description')) || 'Alokasi dana iklan'
-                    });
-                    if (error) throw error;
+                        description: normalizeName(data.get('description')) || 'Penambahan hak manual Pak Indra'
+                    };
+                    if (editId) {
+                        const { data: updated, error } = await client
+                            .from('finance_fund_allocations')
+                            .update(payload)
+                            .eq('id', editId)
+                            .select('id');
+                        if (error) throw error;
+                        if (!updated || !updated.length) {
+                            throw new Error('Catatan tidak terupdate di database (cek RLS policy UPDATE pada finance_fund_allocations).');
+                        }
+                        this.editingIndraManualId = null;
+                    } else {
+                        const { error } = await client.from('finance_fund_allocations').insert(payload);
+                        if (error) throw error;
+                    }
+                } else {
+                    const existingAd = this.fundAllocations.find(item =>
+                        item.fund_type === 'advertising' && dateKey(item.allocation_date) === BOOKKEEPING_START_DATE
+                    ) || this.fundAllocations.find(item => item.fund_type === 'advertising');
+
+                    const payload = {
+                        fund_type: 'advertising',
+                        amount,
+                        allocation_date: BOOKKEEPING_START_DATE,
+                        description: normalizeName(data.get('description')) || 'Saldo awal dana iklan'
+                    };
+
+                    const result = existingAd
+                        ? await client.from('finance_fund_allocations').update(payload).eq('id', existingAd.id)
+                        : await client.from('finance_fund_allocations').insert(payload);
+                    if (result.error) throw result.error;
                 }
 
                 form.hidden = true;
@@ -1098,7 +1291,251 @@
             }
         },
 
-        categoryName(id) {
+        async deleteIndraManual(id) {
+            const client = getClient();
+            if (!client || !this.canEditFunds()) return;
+
+            const item = this.fundAllocations.find(entry =>
+                entry.fund_type === 'indra_manual' && String(entry.id) === String(id)
+            );
+            if (!item) return;
+
+            const label = item.description || 'Hak manual Pak Indra';
+            const confirmed = await this.confirmAction({
+                title: 'Hapus catatan hak manual?',
+                text: `“${label}” sebesar ${money(item.amount)} akan dihapus dari catatan hak Pak Indra.`
+            });
+            if (!confirmed) return;
+
+            try {
+                const { data, error } = await client
+                    .from('finance_fund_allocations')
+                    .delete()
+                    .eq('id', id)
+                    .select('id');
+                if (error) throw error;
+                if (!data || !data.length) {
+                    throw new Error('Catatan tidak terhapus. Pastikan akun Anda memiliki izin menghapus data.');
+                }
+
+                const form = document.getElementById('financeIndraManualForm');
+                if (form && String(form.querySelector('[name="id"]')?.value) === String(id)) {
+                    form.reset();
+                    form.querySelector('[name="id"]').value = '';
+                    form.hidden = true;
+                }
+
+                await this.refreshAll();
+                this.showMessage('Catatan hak manual berhasil dihapus.');
+            } catch (error) {
+                console.error('Gagal menghapus hak manual:', error);
+                this.showMessage('Gagal menghapus: ' + (error.message || error), true);
+            }
+        },
+
+        
+        renderAccountMovementList(account, openingDate) {
+            const saleMap = new Map(this.sales.map(sale => [String(sale.id), sale]));
+            const items = [
+                ...this.payments
+                    .filter(payment =>
+                        String(payment.financial_account_id || '') === String(account.id) &&
+                        dateKey(payment.payment_date) >= openingDate
+                    )
+                    .map(payment => {
+                        const sale = saleMap.get(String(payment.sale_id));
+                        const flow = paymentFlow(payment);
+                        return {
+                            date: payment.payment_date,
+                            createdAt: payment.created_at,
+                            title: payment.notes || sale?.sale_number || paymentTypeLabel(payment.payment_type),
+                            meta: paymentTypeLabel(payment.payment_type),
+                            amount: flow
+                        };
+                    }),
+                ...this.manualIncomes
+                    .filter(income =>
+                        String(income.account_id || '') === String(account.id) &&
+                        dateKey(income.income_date) >= openingDate
+                    )
+                    .map(income => ({
+                        date: income.income_date,
+                        createdAt: income.created_at,
+                        title: income.description || 'Pemasukan manual',
+                        meta: this.categoryName(income.category_id) || 'Pemasukan manual',
+                        amount: Math.abs(Number(income.amount) || 0)
+                    })),
+                ...this.expenses
+                    .filter(expense =>
+                        String(expense.account_id || '') === String(account.id) &&
+                        isPaid(expense.payment_status) &&
+                        dateKey(expense.expense_date) >= openingDate
+                    )
+                    .map(expense => ({
+                        date: expense.expense_date,
+                        createdAt: expense.created_at,
+                        title: expense.description || expense.notes || 'Pengeluaran',
+                        meta: this.categoryName(expense.category_id) || 'Pengeluaran',
+                        amount: -Math.abs(Number(expense.amount) || 0)
+                    }))
+            ].sort((a, b) => {
+                const dateCmp = dateKey(b.date).localeCompare(dateKey(a.date));
+                if (dateCmp !== 0) return dateCmp;
+                const timeA = new Date(a.createdAt || a.date).getTime() || 0;
+                const timeB = new Date(b.createdAt || b.date).getTime() || 0;
+                return timeB - timeA;
+            });
+
+            if (!items.length) {
+                return '<p class="finance-fund-empty">Belum ada riwayat mutasi pada akun ini.</p>';
+            }
+
+            return items.map(item => {
+                const isPos = item.amount >= 0;
+                const sign = isPos ? '+' : '−';
+                const cls = isPos ? 'is-positive' : 'is-negative';
+                return `
+                    <div class="finance-fund-allocation-row">
+                        <span>
+                            <strong>${escapeHTML(item.title)}</strong>
+                            <small>${escapeHTML(formatDate(item.date))}${item.meta ? ` · ${escapeHTML(item.meta)}` : ''}</small>
+                        </span>
+                        <b class="${cls}">${sign}${escapeHTML(money(Math.abs(item.amount)))}</b>
+                    </div>
+                `;
+            }).join('');
+        },
+
+        renderIndraMovementList(startDate, sales, indraManualNotes, manualIndraEntryTotal, indraCategory, indraIncomeCategory) {
+            const entries = [
+                ...sales.map(sale => ({
+                    date: sale.sale_date,
+                    createdAt: sale.sale_date,
+                    title: sale.sale_number ? `Omzet 10% (${sale.sale_number})` : 'Hak 10% penjualan',
+                    meta: 'Penjualan',
+                    amount: (Number(sale.total) || 0) * 0.10,
+                    canEdit: false
+                })),
+                ...indraManualNotes.map(item => ({
+                    id: item.id,
+                    date: item.allocation_date,
+                    createdAt: item.created_at || item.allocation_date,
+                    title: item.description || 'Hak manual Pak Indra',
+                    meta: 'Hak manual',
+                    amount: Math.abs(Number(item.amount) || 0),
+                    canEdit: this.canEditFunds()
+                })),
+                ...this.manualIncomes
+                    .filter(income =>
+                        dateKey(income.income_date) >= startDate &&
+                        indraIncomeCategory &&
+                        String(income.category_id) === String(indraIncomeCategory.id)
+                    )
+                    .map(income => ({
+                        date: income.income_date,
+                        createdAt: income.created_at || income.income_date,
+                        title: income.description || 'Pemasukan manual Pak Indra',
+                        meta: 'Pemasukan manual',
+                        amount: Math.abs(Number(income.amount) || 0),
+                        canEdit: false
+                    })),
+                ...this.expenses
+                    .filter(expense =>
+                        isPaid(expense.payment_status) &&
+                        dateKey(expense.expense_date) >= startDate &&
+                        indraCategory &&
+                        String(expense.category_id) === String(indraCategory.id)
+                    )
+                    .map(expense => ({
+                        date: expense.expense_date,
+                        createdAt: expense.created_at || expense.expense_date,
+                        title: expense.description || expense.notes || 'Pembayaran Pak Indra',
+                        meta: 'Dibayar',
+                        amount: -Math.abs(Number(expense.amount) || 0),
+                        canEdit: false
+                    }))
+            ].sort((a, b) => {
+                const dateCmp = dateKey(b.date).localeCompare(dateKey(a.date));
+                if (dateCmp !== 0) return dateCmp;
+                const timeA = new Date(a.createdAt || a.date).getTime() || 0;
+                const timeB = new Date(b.createdAt || b.date).getTime() || 0;
+                return timeB - timeA;
+            });
+
+            if (!entries.length) {
+                return '<p class="finance-fund-empty">Belum ada riwayat Pak Indra.</p>';
+            }
+
+            return entries.map(item => {
+                const isPos = item.amount >= 0;
+                const sign = isPos ? '+' : '−';
+                const cls = isPos ? 'is-positive' : 'is-negative';
+                const actions = item.canEdit && item.id
+                    ? ` · <button type="button" class="fin-link" style="padding:0;font-size:11px" data-finance-indra-manual-edit="${escapeHTML(item.id)}">Edit</button> · <button type="button" class="fin-link is-danger" style="padding:0;font-size:11px" data-finance-indra-manual-delete="${escapeHTML(item.id)}">Hapus</button>`
+                    : '';
+                return `
+                    <div class="finance-fund-allocation-row">
+                        <span>
+                            <strong>${escapeHTML(item.title)}</strong>
+                            <small>${escapeHTML(formatDate(item.date))}${item.meta ? ` · ${escapeHTML(item.meta)}` : ''}${actions}</small>
+                        </span>
+                        <b class="${cls}">${sign}${escapeHTML(money(Math.abs(item.amount)))}</b>
+                    </div>
+                `;
+            }).join('');
+        },
+
+        renderAdMovementList(startDate, adAllocations, adCategory) {
+            const entries = [
+                ...adAllocations.map(item => ({
+                    date: item.allocation_date,
+                    createdAt: item.created_at || item.allocation_date,
+                    title: item.description || 'Alokasi dana iklan',
+                    meta: 'Alokasi',
+                    amount: Math.abs(Number(item.amount) || 0)
+                })),
+                ...this.expenses
+                    .filter(expense =>
+                        isPaid(expense.payment_status) &&
+                        dateKey(expense.expense_date) >= startDate &&
+                        adCategory &&
+                        String(expense.category_id) === String(adCategory.id)
+                    )
+                    .map(expense => ({
+                        date: expense.expense_date,
+                        createdAt: expense.created_at || expense.expense_date,
+                        title: expense.description || expense.notes || 'Pengeluaran iklan',
+                        meta: 'Terpakai',
+                        amount: -Math.abs(Number(expense.amount) || 0)
+                    }))
+            ].sort((a, b) => {
+                const dateCmp = dateKey(b.date).localeCompare(dateKey(a.date));
+                if (dateCmp !== 0) return dateCmp;
+                const timeA = new Date(a.createdAt || a.date).getTime() || 0;
+                const timeB = new Date(b.createdAt || b.date).getTime() || 0;
+                return timeB - timeA;
+            });
+
+            if (!entries.length) {
+                return '<p class="finance-fund-empty">Belum ada riwayat dana iklan.</p>';
+            }
+
+            return entries.map(item => {
+                const isPos = item.amount >= 0;
+                const sign = isPos ? '+' : '−';
+                const cls = isPos ? 'is-positive' : 'is-negative';
+                return `
+                    <div class="finance-fund-allocation-row">
+                        <span>
+                            <strong>${escapeHTML(item.title)}</strong>
+                            <small>${escapeHTML(formatDate(item.date))}${item.meta ? ` · ${escapeHTML(item.meta)}` : ''}</small>
+                        </span>
+                        <b class="${cls}">${sign}${escapeHTML(money(Math.abs(item.amount)))}</b>
+                    </div>
+                `;
+            }).join('');
+        },
+categoryName(id) {
             if (id === null || id === undefined || id === '') return '';
             const found = this.categories.find(category => String(category.id) === String(id));
             return found ? found.name : '';
@@ -1630,6 +2067,11 @@
                             Ubah saldo awal
                         </button>
 
+                        <details class="finance-fund-history">
+                            <summary>Lihat riwayat</summary>
+                            <div class="finance-fund-allocation-list">${this.renderAccountMovementList(account, openingDate)}</div>
+                        </details>
+
                         <form
                             class="finance-opening-form"
                             data-account-id="${escapeHTML(account.id)}"
@@ -1813,9 +2255,10 @@
                     row.status
                 ].join(' ').toLocaleLowerCase('id').includes(search))
                 .sort((a, b) => {
-                    const timeA = new Date(a.createdAt || a.date).getTime();
-                    const timeB = new Date(b.createdAt || b.date).getTime();
-
+                    const dateCmp = dateKey(b.date).localeCompare(dateKey(a.date));
+                    if (dateCmp !== 0) return dateCmp;
+                    const timeA = new Date(a.createdAt || a.date).getTime() || 0;
+                    const timeB = new Date(b.createdAt || b.date).getTime() || 0;
                     return timeB - timeA;
                 });
 

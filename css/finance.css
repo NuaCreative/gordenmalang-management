@@ -280,3 +280,5 @@
     .finance-cards-track .finance-account-card{padding:16px}
     .finance-account-balance{font-size:20px}
 }
+.finance-fund-allocation-row b.is-positive{color:var(--fin-inc)}
+.finance-fund-allocation-row b.is-negative{color:var(--fin-exp)}
