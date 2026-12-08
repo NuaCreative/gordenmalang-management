@@ -38,6 +38,15 @@
         String(status || '').trim().toLowerCase()
     );
 
+
+    const isSettlementPayment = payment => {
+        if (!payment || isRefund(payment)) return false;
+        const pType = String(payment.payment_type || '').trim().toLowerCase();
+        if (['settlement', 'pelunasan', 'lunas'].includes(pType)) return true;
+        const notes = String(payment.notes || '').trim().toLowerCase();
+        return notes.includes('pelunasan');
+    };
+
     const isRefund = payment => REFUND_TYPES.includes(
         String(payment?.payment_type || '').trim().toLowerCase()
     );
@@ -1596,10 +1605,13 @@ categoryName(id) {
             const filter = document.getElementById('financeCategoryFilter');
             if (filter) {
                 const current = filter.value || 'all';
-                const groupOptions = kind => this.categoriesOf(kind)
+                const incomeCats = this.categoriesOf('income').filter(c => nameKey(c.name) !== 'pelunasan');
+                const pelunasanCat = this.categoriesOf('income').find(c => nameKey(c.name) === 'pelunasan');
+                const pelunasanVal = pelunasanCat ? String(pelunasanCat.id) : 'sys:settlement';
+                const groupOptions = (kind, listOverride = null) => (listOverride || this.categoriesOf(kind))
                     .map(category => `<option value="${escapeHTML(category.id)}">${escapeHTML(category.name)}</option>`).join('');
                 filter.innerHTML = '<option value="all">Semua kategori</option>' +
-                    `<optgroup label="Pemasukan"><option value="${SYSTEM_PAYMENT}">Pembayaran pelanggan</option>${groupOptions('income')}</optgroup>` +
+                    `<optgroup label="Pemasukan"><option value="${SYSTEM_PAYMENT}">Pembayaran pelanggan</option><option value="${escapeHTML(pelunasanVal)}">Pelunasan</option>${groupOptions('income', incomeCats)}</optgroup>` +
                     `<optgroup label="Pengeluaran">${groupOptions('expense')}<option value="${SYSTEM_REFUND}">Pengembalian dana</option></optgroup>` +
                     `<option value="none">${UNCATEGORIZED}</option>`;
                 filter.value = [...filter.options].some(option => option.value === current) ? current : 'all';
@@ -1661,13 +1673,17 @@ categoryName(id) {
                 .sort((a, b) => dateKey(b.date).localeCompare(dateKey(a.date)));
 
             const incomes = latest([
-                ...this.payments.filter(payment => !isRefund(payment)).map(payment => ({
-                    date: payment.payment_date,
-                    description: payment.notes || payment.reference_number || paymentTypeLabel(payment.payment_type),
-                    meta: paymentTypeLabel(payment.payment_type),
-                    accountId: payment.financial_account_id,
-                    amount: Math.abs(Number(payment.amount) || 0)
-                })),
+                ...this.payments.filter(payment => !isRefund(payment)).map(payment => {
+                    const settlement = isSettlementPayment(payment);
+                    return {
+                        date: payment.payment_date,
+                        description: payment.notes || payment.reference_number || paymentTypeLabel(payment.payment_type),
+                        meta: settlement ? 'Pelunasan' : paymentTypeLabel(payment.payment_type),
+                        category: settlement ? 'Pelunasan' : '',
+                        accountId: payment.financial_account_id,
+                        amount: Math.abs(Number(payment.amount) || 0)
+                    };
+                }),
                 ...this.manualIncomes.map(income => ({
                     date: income.income_date,
                     description: income.description || 'Pemasukan manual',
@@ -2169,12 +2185,16 @@ categoryName(id) {
                 ...this.payments.map(payment => {
                     const sale = saleMap.get(String(payment.sale_id));
                     const refund = isRefund(payment);
+                    const settlement = !refund && isSettlementPayment(payment);
+                    const pelunasanCat = settlement
+                        ? this.categories.find(c => c.kind === 'income' && nameKey(c.name) === 'pelunasan')
+                        : null;
 
                     return {
                         date: payment.payment_date,
                         createdAt: payment.created_at,
                         direction: refund ? 'expense' : 'income',
-                        type: refund ? 'Pengembalian dana' : paymentTypeLabel(payment.payment_type),
+                        type: refund ? 'Pengembalian dana' : (settlement ? 'Pelunasan' : paymentTypeLabel(payment.payment_type)),
                         reference: payment.reference_number || sale?.sale_number || '—',
                         description: payment.notes || sale?.sale_number || 'Pembayaran pelanggan',
                         accountId: payment.financial_account_id
@@ -2184,8 +2204,13 @@ categoryName(id) {
                             || 'Belum dialokasikan',
                         method: methodLabel(payment.payment_method),
                         status: refund ? 'Pengembalian dana' : 'Tercatat',
-                        categoryKey: refund ? SYSTEM_REFUND : SYSTEM_PAYMENT,
-                        category: '',
+                        isSettlement: settlement,
+                        categoryKey: refund
+                            ? SYSTEM_REFUND
+                            : (settlement
+                                ? (pelunasanCat ? String(pelunasanCat.id) : 'sys:settlement')
+                                : SYSTEM_PAYMENT),
+                        category: settlement ? 'Pelunasan' : '',
                         amount: paymentFlow(payment),
                         paid: true
                     };
@@ -2244,7 +2269,17 @@ categoryName(id) {
                 .filter(row => insideRange(row.date, range.start, range.end))
                 .filter(row => typeFilter === 'all' || row.direction === typeFilter)
                 .filter(row => accountFilter === 'all' || row.accountId === accountFilter)
-                .filter(row => categoryFilter === 'all' || row.categoryKey === categoryFilter)
+                .filter(row => {
+                    if (categoryFilter === 'all') return true;
+                    if (row.categoryKey === categoryFilter) return true;
+                    const selectedCat = this.categories.find(c => String(c.id) === String(categoryFilter));
+                    const isPelunasanFilter = categoryFilter === 'sys:settlement' ||
+                        (selectedCat && nameKey(selectedCat.name) === 'pelunasan');
+                    if (isPelunasanFilter && (row.isSettlement || nameKey(row.category) === 'pelunasan')) {
+                        return true;
+                    }
+                    return false;
+                })
                 .filter(row => !search || [
                     row.type,
                     row.reference,

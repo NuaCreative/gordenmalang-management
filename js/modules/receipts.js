@@ -873,94 +873,206 @@
                 }
             }
 
+            function openSettleModal({ saleNumber, customerName, totalText, saleDate }) {
+                let backdrop = document.getElementById('gmSettleModalBackdrop');
+                if (!backdrop) {
+                    backdrop = document.createElement('div');
+                    backdrop.id = 'gmSettleModalBackdrop';
+                    backdrop.className = 'gm-settle-backdrop';
+                    backdrop.hidden = true;
+                    backdrop.innerHTML = `
+                        <div class="gm-settle-modal" role="dialog" aria-modal="true" aria-labelledby="gmSettleModalTitle">
+                            <div class="gm-settle-head">
+                                <div>
+                                    <span class="gm-settle-badge">Pelunasan Transaksi</span>
+                                    <h3 class="gm-settle-title" id="gmSettleModalTitle">Tandai Lunas</h3>
+                                    <p class="gm-settle-subtitle" id="gmSettleModalSubtitle"></p>
+                                </div>
+                                <button type="button" class="gm-settle-close" id="gmSettleModalClose" aria-label="Tutup">&times;</button>
+                            </div>
+                            <form class="gm-settle-body" id="gmSettleModalForm">
+                                <div class="gm-settle-group">
+                                    <span class="gm-settle-label">Metode Pembayaran</span>
+                                    <div class="gm-settle-methods" role="radiogroup" aria-label="Metode pembayaran">
+                                        <button type="button" class="gm-settle-method is-active" data-method="bank_transfer" aria-checked="true">
+                                            <span class="gm-settle-method-top">
+                                                <strong>Transfer</strong>
+                                                <kbd>1</kbd>
+                                            </span>
+                                            <small>BCA / Mandiri / Transfer</small>
+                                        </button>
+                                        <button type="button" class="gm-settle-method" data-method="cash" aria-checked="false">
+                                            <span class="gm-settle-method-top">
+                                                <strong>Tunai</strong>
+                                                <kbd>2</kbd>
+                                            </span>
+                                            <small>Pembayaran kas langsung</small>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="gm-settle-group">
+                                    <label class="gm-settle-label" for="gmSettleNoteInput">Keterangan Pelunasan</label>
+                                    <input type="text" id="gmSettleNoteInput" class="gm-settle-input" value="Pelunasan sisa tagihan" required>
+                                </div>
+                                <div class="gm-settle-group">
+                                    <label class="gm-settle-label" for="gmSettleDateInput">Tanggal Pembayaran Diterima</label>
+                                    <input type="date" id="gmSettleDateInput" class="gm-settle-input" required>
+                                    <small class="gm-settle-hint" id="gmSettleDateHint"></small>
+                                </div>
+                                <p class="gm-settle-error" id="gmSettleModalError" role="alert" hidden></p>
+                                <div class="gm-settle-foot">
+                                    <button type="button" class="btn light" id="gmSettleModalCancel">Batal</button>
+                                    <button type="submit" class="btn" id="gmSettleModalSubmit">Konfirmasi Lunas</button>
+                                </div>
+                            </form>
+                        </div>
+                    `;
+                    document.body.appendChild(backdrop);
+                }
+
+                const titleEl = backdrop.querySelector('#gmSettleModalTitle');
+                const subEl = backdrop.querySelector('#gmSettleModalSubtitle');
+                const formEl = backdrop.querySelector('#gmSettleModalForm');
+                const noteInput = backdrop.querySelector('#gmSettleNoteInput');
+                const dateInput = backdrop.querySelector('#gmSettleDateInput');
+                const dateHint = backdrop.querySelector('#gmSettleDateHint');
+                const errorEl = backdrop.querySelector('#gmSettleModalError');
+                const closeBtn = backdrop.querySelector('#gmSettleModalClose');
+                const cancelBtn = backdrop.querySelector('#gmSettleModalCancel');
+                const methodBtns = [...backdrop.querySelectorAll('[data-method]')];
+
+                let chosenMethod = 'bank_transfer';
+                const setMethod = m => {
+                    chosenMethod = m === 'cash' ? 'cash' : 'bank_transfer';
+                    methodBtns.forEach(btn => {
+                        const active = btn.dataset.method === chosenMethod;
+                        btn.classList.toggle('is-active', active);
+                        btn.setAttribute('aria-checked', String(active));
+                    });
+                };
+
+                const showErr = msg => {
+                    errorEl.textContent = msg;
+                    errorEl.hidden = !msg;
+                };
+
+                const todayStr = todayISO();
+                titleEl.textContent = saleNumber ? `Pelunasan ${saleNumber}` : 'Tandai Lunas';
+                subEl.textContent = [customerName, totalText].filter(Boolean).join(' · ') || 'Lengkapi detail pelunasan transaksi.';
+                setMethod('bank_transfer');
+                const cleanCustomer = String(customerName || '').trim();
+                noteInput.value = cleanCustomer
+                    ? `Pelunasan sisa tagihan - ${cleanCustomer}`
+                    : 'Pelunasan sisa tagihan';
+                dateInput.max = todayStr;
+                dateInput.min = saleDate && saleDate <= todayStr ? saleDate : '';
+                dateInput.value = todayStr;
+                dateHint.textContent = saleDate
+                    ? `Tanggal transaksi: ${formatDate(saleDate)} · Maksimal hari ini (${formatDate(todayStr)}).`
+                    : `Maksimal tanggal hari ini (${formatDate(todayStr)}).`;
+                showErr('');
+
+                backdrop.hidden = false;
+                noteInput.focus();
+
+                return new Promise(resolve => {
+                    const cleanup = result => {
+                        backdrop.hidden = true;
+                        formEl.removeEventListener('submit', onSubmit);
+                        closeBtn.removeEventListener('click', onCancel);
+                        cancelBtn.removeEventListener('click', onCancel);
+                        backdrop.removeEventListener('click', onBackdropClick);
+                        document.removeEventListener('keydown', onKeyDown);
+                        methodBtns.forEach(btn => btn.removeEventListener('click', btn._onClick));
+                        resolve(result);
+                    };
+
+                    const onCancel = () => cleanup(null);
+                    const onBackdropClick = e => { if (e.target === backdrop) cleanup(null); };
+
+                    methodBtns.forEach(btn => {
+                        btn._onClick = () => setMethod(btn.dataset.method);
+                        btn.addEventListener('click', btn._onClick);
+                    });
+
+                    const onKeyDown = e => {
+                        if (backdrop.hidden) return;
+                        if (e.key === 'Escape') {
+                            e.preventDefault();
+                            cleanup(null);
+                        } else if (e.altKey && e.key === '1') {
+                            e.preventDefault();
+                            setMethod('bank_transfer');
+                        } else if (e.altKey && e.key === '2') {
+                            e.preventDefault();
+                            setMethod('cash');
+                        }
+                    };
+
+                    const onSubmit = e => {
+                        e.preventDefault();
+                        const noteVal = noteInput.value.trim();
+                        const dateVal = dateInput.value;
+                        if (!noteVal) {
+                            showErr('Keterangan pelunasan wajib diisi.');
+                            noteInput.focus();
+                            return;
+                        }
+                        if (!dateVal) {
+                            showErr('Tanggal pembayaran wajib diisi.');
+                            dateInput.focus();
+                            return;
+                        }
+                        if (dateVal > todayStr) {
+                            showErr('Tanggal pembayaran tidak boleh melewati hari ini.');
+                            dateInput.focus();
+                            return;
+                        }
+                        if (saleDate && dateVal < saleDate) {
+                            showErr(`Tanggal pembayaran tidak boleh sebelum tanggal transaksi (${formatDate(saleDate)}).`);
+                            dateInput.focus();
+                            return;
+                        }
+                        cleanup({
+                            paymentMethod: chosenMethod,
+                            note: noteVal,
+                            paymentDate: dateVal
+                        });
+                    };
+
+                    formEl.addEventListener('submit', onSubmit);
+                    closeBtn.addEventListener('click', onCancel);
+                    cancelBtn.addEventListener('click', onCancel);
+                    backdrop.addEventListener('click', onBackdropClick);
+                    document.addEventListener('keydown', onKeyDown);
+                });
+            }
+
             async function settleSale(saleId, saleNumber) {
                 const client = db();
                 if (!client) return alert('Koneksi Supabase belum tersedia.');
 
-                const methodChoice = prompt(
-                    `Pilih metode pelunasan transaksi ${saleNumber}:\n` +
-                    '1. Transfer\n2. Tunai',
-                    '1'
-                );
+                const matchedRow = historyData.find(item => String(item.id) === String(saleId));
+                const customerName = matchedRow?.customers?.full_name || '';
+                const totalText = matchedRow ? rupiah(matchedRow.total) : '';
+                const saleDate = matchedRow ? String(matchedRow.sale_date || '').slice(0, 10) : '';
 
-                if (methodChoice === null) return;
+                const payload = await openSettleModal({
+                    saleNumber,
+                    customerName,
+                    totalText,
+                    saleDate
+                });
+                if (!payload) return;
 
-                const paymentMethods = {
-                    '1': 'bank_transfer',
-                    '2': 'cash'
-                };
-
-                const paymentMethodLabels = {
-                    bank_transfer: 'Transfer',
-                    cash: 'Tunai'
-                };
-
-                const paymentMethod = paymentMethods[methodChoice.trim()];
-
-                if (!paymentMethod) {
-                    return alert('Pilihan metode pembayaran tidak valid.');
-                }
-
-                const note = prompt(
-                    `Masukkan keterangan pelunasan untuk ${saleNumber}:`,
-                    'Pelunasan sisa tagihan'
-                );
-                if (note === null) return;
-                if (!note.trim()) return alert('Keterangan pelunasan harus diisi.');
-
-                // Tanggal uang benar-benar diterima. Pembayaran lama dicatat dengan
-                // tanggal aslinya agar tidak dihitung sebagai pemasukan bulan ini.
-                const BOOKKEEPING_START = '2026-12-01';
-                const parsePaymentDate = raw => {
-                    const text = String(raw || '').trim();
-                    if (!text) return todayISO();
-                    let match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-                    let y, m, d;
-                    if (match) {
-                        [, y, m, d] = match;
-                    } else if ((match = text.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/))) {
-                        [, d, m, y] = match;
-                    } else {
-                        return null;
-                    }
-                    const check = new Date(Number(y), Number(m) - 1, Number(d));
-                    if (check.getFullYear() !== Number(y) || check.getMonth() !== Number(m) - 1 || check.getDate() !== Number(d)) return null;
-                    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                };
-
-                const dateInput = prompt(
-                    `Tanggal pembayaran diterima untuk ${saleNumber}:\n` +
-                    'Format: 2026-11-20 atau 20/11/2026.\n' +
-                    'Isi tanggal asli jika pelanggan sebenarnya sudah membayar di waktu lalu.',
-                    todayISO()
-                );
-                if (dateInput === null) return;
-                const paymentDate = parsePaymentDate(dateInput);
-                if (!paymentDate) return alert('Format tanggal tidak valid. Contoh: 2026-11-20 atau 20/11/2026.');
-                if (paymentDate > todayISO()) return alert('Tanggal pembayaran tidak boleh melewati hari ini.');
-
-                const { data: saleRow } = await client.from('sales')
-                    .select('sale_date').eq('id', saleId).maybeSingle();
-                const saleDate = String(saleRow?.sale_date || '').slice(0, 10);
-                if (saleDate && paymentDate < saleDate) {
-                    return alert(`Tanggal pembayaran tidak boleh sebelum tanggal transaksi (${formatDate(saleDate)}).`);
-                }
-
-                if (!confirm(
-                    `Catat pelunasan transaksi ${saleNumber}?\n` +
-                    `Metode: ${paymentMethodLabels[paymentMethod]}\nKeterangan: ${note.trim()}\n` +
-                    `Tanggal pembayaran: ${formatDate(paymentDate)}` +
-                    (paymentDate < BOOKKEEPING_START
-                        ? '\n\nPembayaran sebelum 1 Desember 2026 tidak dihitung ke pemasukan dan saldo pembukuan baru, tetapi transaksi tetap menjadi lunas.'
-                        : '')
-                )) return;
+                const { paymentMethod, note, paymentDate } = payload;
 
                 try {
                     const { error } = await client.rpc('settle_gm_sale_with_note', {
                         p_sale_id: saleId,
                         p_payment_method: paymentMethod,
                         p_payment_date: paymentDate,
-                        p_notes: note.trim()
+                        p_notes: note
                     });
                     if (error) throw error;
                     alert('Transaksi berhasil ditandai lunas.');
