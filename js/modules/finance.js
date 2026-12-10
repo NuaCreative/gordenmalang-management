@@ -496,6 +496,7 @@
                                 <label>Tanggal *<input type="date" name="date" max="${today}" required></label>
                                 <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" required></label>
                                 <label>Akun *<select name="account_id" id="financeEditAccount" required></select></label>
+                                <label id="financeEditMethodField" hidden>Metode pembayaran *<select name="payment_method"><option value="cash">Tunai</option><option value="bank_transfer">Transfer bank</option><option value="qris">QRIS</option><option value="other">Lainnya</option></select></label>
                                 <label id="financeEditStatusField">Status pembayaran *<select name="payment_status"><option value="paid">Sudah dibayar</option><option value="unpaid">Belum dibayar</option></select></label>
                                 <div class="fin-field finance-form-wide">
                                     <div class="fin-field-head"><label for="financeEditCategory">Kategori</label></div>
@@ -557,7 +558,7 @@
                 .order('created_at', { ascending: false }));
             const fetchSales = makeQueryPager(() => client
                 .from('sales')
-                .select('id,sale_number,customer_id,sale_date,total,payment_status,cancelled_at')
+                .select('id,sale_number,customer_id,sale_date,total,payment_status,cancelled_at,customers ( full_name )')
                 .order('sale_date', { ascending: false }));
 
             const [accountResult, payments, manualIncomes, expenses, sales, categoryResult, fundResult] = await Promise.all([
@@ -595,6 +596,15 @@
             this.manualIncomes = manualIncomes;
             this.expenses = expenses;
             this.sales = sales;
+
+            // Kategori DP disimpan sebagai kategori pemasukan sungguhan.
+            // ensureCategory memeriksa kategori yang sudah ada agar tidak membuat duplikat.
+            if (this.categoriesReady && this.payments.some(payment =>
+                String(payment.payment_type || '').trim().toLowerCase() === 'dp'
+            )) {
+                await this.ensureCategory('income', 'DP');
+            }
+
             return this.getSnapshot();
         },
 
@@ -1589,6 +1599,15 @@ categoryName(id) {
         },
 
         categoryUsage(category) {
+            if (category.kind === 'income' && nameKey(category.name) === 'dp') {
+                const dpPayments = this.payments.filter(payment =>
+                    String(payment.payment_type || '').trim().toLowerCase() === 'dp'
+                ).length;
+                const manualRecords = this.manualIncomes.filter(record =>
+                    String(record.category_id || '') === String(category.id)
+                ).length;
+                return dpPayments + manualRecords;
+            }
             const records = category.kind === 'income' ? this.manualIncomes : this.expenses;
             return records.filter(record => String(record.category_id || '') === String(category.id)).length;
         },
@@ -2234,18 +2253,24 @@ categoryName(id) {
                 ...this.payments.map(payment => {
                     const sale = saleMap.get(String(payment.sale_id));
                     const refund = isRefund(payment);
-                    const settlement = !refund && isSettlementPayment(payment);
+                    const isDp = !refund && String(payment.payment_type || '').trim().toLowerCase() === 'dp';
+                    const settlement = !refund && !isDp && isSettlementPayment(payment);
                     const pelunasanCat = settlement
                         ? this.categories.find(c => c.kind === 'income' && nameKey(c.name) === 'pelunasan')
                         : null;
+                    const dpCat = isDp
+                        ? this.categories.find(c => c.kind === 'income' && nameKey(c.name) === 'dp')
+                        : null;
+                    const customerName = normalizeName(sale?.customers?.full_name || '');
+                    const dpDescription = customerName ? `DP ${customerName}` : 'DP pelanggan';
 
                     return {
                         date: payment.payment_date,
                         createdAt: payment.created_at,
                         direction: refund ? 'expense' : 'income',
-                        type: refund ? 'Pengembalian dana' : (settlement ? 'Pelunasan' : paymentTypeLabel(payment.payment_type)),
+                        type: refund ? 'Pengembalian dana' : (isDp ? 'Uang muka' : (settlement ? 'Pelunasan' : paymentTypeLabel(payment.payment_type))),
                         reference: payment.reference_number || sale?.sale_number || '—',
-                        description: payment.notes || sale?.sale_number || 'Pembayaran pelanggan',
+                        description: isDp ? dpDescription : (payment.notes || sale?.sale_number || 'Pembayaran pelanggan'),
                         accountId: payment.financial_account_id
                             ? String(payment.financial_account_id)
                             : 'unassigned',
@@ -2256,10 +2281,14 @@ categoryName(id) {
                         isSettlement: settlement,
                         categoryKey: refund
                             ? SYSTEM_REFUND
-                            : (settlement
-                                ? (pelunasanCat ? String(pelunasanCat.id) : 'sys:settlement')
-                                : SYSTEM_PAYMENT),
-                        category: settlement ? 'Pelunasan' : '',
+                            : (isDp
+                                ? (dpCat ? String(dpCat.id) : SYSTEM_PAYMENT)
+                                : (settlement
+                                    ? (pelunasanCat ? String(pelunasanCat.id) : 'sys:settlement')
+                                    : SYSTEM_PAYMENT)),
+                        category: isDp ? 'DP' : (settlement ? 'Pelunasan' : ''),
+                        source: 'payment',
+                        id: payment.id,
                         amount: paymentFlow(payment),
                         paid: true
                     };
@@ -2532,7 +2561,13 @@ categoryName(id) {
         // Edit catatan manual
         // ---------------------------------------------------
         findRecord(kind, id) {
-            const list = kind === 'income' ? this.manualIncomes : this.expenses;
+            const list = kind === 'income'
+                ? this.manualIncomes
+                : kind === 'expense'
+                    ? this.expenses
+                    : kind === 'payment'
+                        ? this.payments
+                        : [];
             return list.find(record => String(record.id) === String(id)) || null;
         },
 
@@ -2543,11 +2578,12 @@ categoryName(id) {
             if (!record || !dialog || !form) return;
 
             this.editing = { kind, id: String(id) };
-            this.setText('financeEditTitle', kind === 'income' ? 'Edit pemasukan' : 'Edit pengeluaran');
+            const isPayment = kind === 'payment';
+            this.setText('financeEditTitle', isPayment ? 'Edit pembayaran dari Struk' : (kind === 'income' ? 'Edit pemasukan' : 'Edit pengeluaran'));
 
             const accountSelect = document.getElementById('financeEditAccount');
             if (accountSelect) {
-                const current = String(record.account_id || '');
+                const current = String(isPayment ? record.financial_account_id || '' : record.account_id || '');
                 accountSelect.innerHTML = '<option value="">Pilih akun</option>' + this.accounts.map(account =>
                     `<option value="${escapeHTML(account.id)}">${escapeHTML(account.account_name)}</option>`
                 ).join('');
@@ -2556,20 +2592,27 @@ categoryName(id) {
 
             const list = document.getElementById('financeEditCategoryList');
             if (list) {
-                list.innerHTML = this.categoriesOf(kind)
+                list.innerHTML = isPayment ? '' : this.categoriesOf(kind)
                     .map(category => `<option value="${escapeHTML(category.name)}"></option>`).join('');
             }
 
-            form.elements.date.value = dateKey(kind === 'income' ? record.income_date : record.expense_date);
+            form.elements.date.value = dateKey(isPayment ? record.payment_date : (kind === 'income' ? record.income_date : record.expense_date));
             form.elements.amount.value = Math.abs(Number(record.amount) || 0);
-            form.elements.description.value = record.description || '';
-            form.elements.category.value = this.categoryName(record.category_id);
-            form.elements.category.disabled = !this.categoriesReady;
+            form.elements.description.value = isPayment
+                ? (record.notes || '')
+                : (record.description || '');
+            form.elements.category.value = isPayment ? '' : this.categoryName(record.category_id);
+            form.elements.category.disabled = isPayment || !this.categoriesReady;
+            const statusField = document.getElementById('financeEditStatusField');
+            if (statusField) statusField.hidden = kind !== 'expense';
+            const methodField = document.getElementById('financeEditMethodField');
+            if (methodField) methodField.hidden = !isPayment;
+            if (isPayment && form.elements.payment_method) {
+                form.elements.payment_method.value = record.payment_method || 'cash';
+            }
             if (kind === 'expense') {
                 form.elements.payment_status.value = isPaid(record.payment_status) ? 'paid' : 'unpaid';
             }
-            const statusField = document.getElementById('financeEditStatusField');
-            if (statusField) statusField.hidden = kind !== 'expense';
             this.setText('financeEditMessage', '');
 
             dialog.showModal();
@@ -2610,21 +2653,35 @@ categoryName(id) {
             if (submitButton) submitButton.disabled = true;
             if (message) message.textContent = 'Menyimpan perubahan...';
             try {
-                const patch = kind === 'income'
-                    ? { income_date: date, account_id: accountId, amount, description }
-                    : {
-                        expense_date: date,
-                        account_id: accountId,
+                let table;
+                let patch;
+                if (kind === 'payment') {
+                    // Pembayaran Struk tetap terhubung ke sale_id; hanya kolom pembayaran yang diedit.
+                    patch = {
+                        payment_date: date,
                         amount,
-                        description,
-                        payment_status: form.elements.payment_status.value
+                        financial_account_id: accountId,
+                        payment_method: form.elements.payment_method.value,
+                        notes: description
                     };
+                    table = 'payments';
+                } else {
+                    patch = kind === 'income'
+                        ? { income_date: date, account_id: accountId, amount, description }
+                        : {
+                            expense_date: date,
+                            account_id: accountId,
+                            amount,
+                            description,
+                            payment_status: form.elements.payment_status.value
+                        };
 
-                if (this.categoriesReady) {
-                    patch.category_id = await this.ensureCategory(kind, form.elements.category.value);
+                    if (this.categoriesReady) {
+                        patch.category_id = await this.ensureCategory(kind, form.elements.category.value);
+                    }
+                    table = kind === 'income' ? 'income_entries' : 'expenses';
                 }
 
-                const table = kind === 'income' ? 'income_entries' : 'expenses';
                 const { data, error } = await client
                     .from(table)
                     .update(patch)
@@ -2640,7 +2697,7 @@ categoryName(id) {
                 document.getElementById('financeEditDialog')?.close();
                 this.editing = null;
                 await this.refreshAll();
-                this.showMessage('Catatan berhasil diperbarui.');
+                this.showMessage(kind === 'payment' ? 'Pembayaran Struk berhasil diperbarui.' : 'Catatan berhasil diperbarui.');
             } catch (error) {
                 console.error('Gagal memperbarui catatan:', error);
                 if (message) message.textContent = 'Gagal menyimpan: ' + (error.message || error);
