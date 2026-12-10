@@ -79,7 +79,48 @@
                                     aria-label="Cari pelanggan">
                             </label>
 
-                            <span id="customerCount" class="gm-cust-count">Memuat data...</span>
+                            <div class="gm-cust-controls">
+                                <label class="gm-cust-sort">
+                                    <span class="gm-cust-sr">Urutkan</span>
+                                    <select id="customerSort" aria-label="Urutkan pelanggan">
+                                        <option value="name-asc">Nama A–Z</option>
+                                        <option value="name-desc">Nama Z–A</option>
+                                        <option value="newest">Terbaru ditambahkan</option>
+                                        <option value="oldest">Terlama ditambahkan</option>
+                                    </select>
+                                </label>
+
+                                <button type="button" class="gm-cust-filter-btn"
+                                    id="customerFilterToggle"
+                                    aria-expanded="false"
+                                    aria-controls="customerFilterPanel">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+                                    <span>Filter</span>
+                                    <b class="gm-cust-badge" id="customerFilterBadge" hidden></b>
+                                </button>
+
+                                <span id="customerCount" class="gm-cust-count">Memuat data...</span>
+                            </div>
+                        </div>
+
+                        <div class="gm-cust-filter-panel" id="customerFilterPanel" hidden>
+                            <div class="gm-cust-filter-group">
+                                <span class="gm-cust-filter-label">Huruf awal nama</span>
+                                <div class="gm-cust-letters" id="customerLetters"></div>
+                            </div>
+
+                            <div class="gm-cust-filter-group" id="customerStatusGroup" hidden>
+                                <span class="gm-cust-filter-label">Status</span>
+                                <div class="gm-cust-chips" id="customerStatusChips">
+                                    <button type="button" class="gm-cust-chip is-active" data-status="all">Semua</button>
+                                    <button type="button" class="gm-cust-chip" data-status="due">Punya tagihan belum lunas</button>
+                                    <button type="button" class="gm-cust-chip" data-status="none">Belum pernah transaksi</button>
+                                </div>
+                            </div>
+
+                            <div class="gm-cust-filter-foot">
+                                <button type="button" class="gm-cust-reset" id="customerFilterReset">Reset filter</button>
+                            </div>
                         </div>
 
                         <p id="customerMessage"
@@ -314,6 +355,12 @@
             const PAGE_SIZE = 10;
             let currentPage = 1;
 
+            // ===== URUTKAN & FILTER =====
+            let sortKey = 'name-asc';
+            let letterFilter = '';
+            let statusFilter = 'all';
+            let salesInfo = null; // Map id pelanggan -> { sales, due }; null = belum/ gagal dimuat
+
             const SVG_OPEN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
             const ICON_EDIT = SVG_OPEN + '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
             const ICON_DELETE = SVG_OPEN + '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
@@ -357,6 +404,46 @@
                     'id',
                     { sensitivity: 'base', numeric: true }
                 );
+
+            const createdTime = customer => {
+                const time = Date.parse(customer.created_at);
+                return Number.isNaN(time) ? 0 : time;
+            };
+
+            const SORTERS = {
+                'name-asc': compareByName,
+                'name-desc': (a, b) => compareByName(b, a),
+                newest: (a, b) => createdTime(b) - createdTime(a) || compareByName(a, b),
+                oldest: (a, b) => createdTime(a) - createdTime(b) || compareByName(a, b)
+            };
+
+            // Huruf awal nama, tanpa sapaan di depan (Bapak, Ibu, Bu, Pak, Kak)
+            // supaya "Bapak Adi" masuk ke huruf A, bukan B.
+            const letterOf = customer => {
+                const fullName = String(customer.full_name || '').trim();
+                const words = fullName
+                    .replace(/[()]/g, '')
+                    .split(/\s+/)
+                    .filter(word => word && !/^(kak|bapak|ibu|bu|pak)$/i.test(word));
+
+                const first = (words[0] || fullName)[0] || '';
+                const base = first
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toUpperCase();
+
+                return /^[A-Z]$/.test(base) ? base : '#';
+            };
+
+            const statusMatches = customer => {
+                if (statusFilter === 'all' || !salesInfo) return true;
+
+                const info = salesInfo.get(String(customer.id)) || { sales: 0, due: 0 };
+
+                return statusFilter === 'due'
+                    ? info.due > 0
+                    : info.sales === 0;
+            };
 
             const makeSub = text => {
                 const small = document.createElement('small');
@@ -613,11 +700,73 @@
                 }));
             }
 
+            // PANEL FILTER: huruf awal + status
+            function renderLetters() {
+                const wrap = $('customerLetters');
+                if (!wrap) return;
+
+                const present = new Set(customers.map(letterOf));
+
+                if (letterFilter && !present.has(letterFilter)) {
+                    letterFilter = '';
+                }
+
+                const keys = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+                if (present.has('#')) keys.push('#');
+
+                wrap.replaceChildren();
+
+                keys.forEach(key => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'gm-cust-letter';
+                    button.dataset.letter = key;
+                    button.textContent = key;
+                    button.disabled = !present.has(key);
+                    button.setAttribute(
+                        'aria-label',
+                        key === '#' ? 'Nama diawali angka atau simbol' : 'Huruf ' + key
+                    );
+                    wrap.appendChild(button);
+                });
+            }
+
+            function syncFilterUI() {
+                document.querySelectorAll('#customerLetters .gm-cust-letter').forEach(button => {
+                    const active = button.dataset.letter === letterFilter;
+                    button.classList.toggle('is-active', active);
+                    button.setAttribute('aria-pressed', String(active));
+                });
+
+                document.querySelectorAll('#customerStatusChips .gm-cust-chip').forEach(button => {
+                    const active = button.dataset.status === statusFilter;
+                    button.classList.toggle('is-active', active);
+                    button.setAttribute('aria-pressed', String(active));
+                });
+
+                const activeCount =
+                    (letterFilter ? 1 : 0) +
+                    (statusFilter !== 'all' ? 1 : 0);
+
+                const badge = $('customerFilterBadge');
+                badge.textContent = String(activeCount);
+                badge.hidden = activeCount === 0;
+
+                $('customerFilterToggle').classList.toggle('is-active', activeCount > 0);
+            }
+
             // DAFTAR PELANGGAN
             function renderRows() {
                 const keyword = search.value.trim().toLowerCase();
+                const sorter = SORTERS[sortKey] || compareByName;
 
-                const filtered = [...customers].sort(compareByName).filter(customer => {
+                const filtered = [...customers].sort(sorter).filter(customer => {
+                    if (letterFilter && letterOf(customer) !== letterFilter) {
+                        return false;
+                    }
+
+                    if (!statusMatches(customer)) return false;
+
                     const searchable = [
                         customer.customer_code,
                         customer.full_name,
@@ -644,16 +793,20 @@
                 const visible = filtered.slice(start, start + PAGE_SIZE);
 
                 rows.replaceChildren();
-                count.textContent = `${filtered.length} pelanggan`;
+                count.textContent = filtered.length === customers.length
+                    ? `${filtered.length} pelanggan`
+                    : `${filtered.length} dari ${customers.length} pelanggan`;
 
                 if (!filtered.length) {
                     const row = document.createElement('tr');
                     const cell = document.createElement('td');
 
                     cell.colSpan = 4;
-                    cell.textContent = customers.length
-                        ? 'Pelanggan tidak ditemukan.'
-                        : 'Belum ada data pelanggan.';
+                    cell.textContent = !customers.length
+                        ? 'Belum ada data pelanggan.'
+                        : (letterFilter || statusFilter !== 'all')
+                            ? 'Tidak ada pelanggan yang cocok dengan filter. Coba ubah atau reset filter.'
+                            : 'Pelanggan tidak ditemukan.';
 
                     row.appendChild(cell);
                     rows.appendChild(row);
@@ -814,10 +967,60 @@
                 }
 
                 customers = data || [];
+                renderLetters();
+                syncFilterUI();
                 renderRows();
                 showMessage('');
 
                 return true;
+            }
+
+            // STATUS TRANSAKSI PER PELANGGAN (untuk filter "Status")
+            // Bila gagal dimuat, filter status disembunyikan dan sisanya tetap berfungsi.
+            async function loadSalesStatus() {
+                try {
+                    const info = new Map();
+                    const pageSize = 1000;
+
+                    for (let from = 0; ; from += pageSize) {
+                        const { data, error } = await db
+                            .from('sales')
+                            .select('customer_id,payment_status,cancelled_at')
+                            .order('id')
+                            .range(from, from + pageSize - 1);
+
+                        if (error) throw error;
+
+                        (data || []).forEach(sale => {
+                            if (!sale.customer_id || sale.cancelled_at) return;
+
+                            const key = String(sale.customer_id);
+                            const entry = info.get(key) || { sales: 0, due: 0 };
+
+                            entry.sales += 1;
+
+                            const status = String(sale.payment_status || '').toLowerCase();
+                            if (status === 'partial' || status === 'unpaid') {
+                                entry.due += 1;
+                            }
+
+                            info.set(key, entry);
+                        });
+
+                        if (!data || data.length < pageSize) break;
+                    }
+
+                    salesInfo = info;
+                    $('customerStatusGroup').hidden = false;
+                } catch (error) {
+                    console.warn('Status transaksi pelanggan tidak dapat dimuat:', error);
+                    salesInfo = null;
+                    statusFilter = 'all';
+                    $('customerStatusGroup').hidden = true;
+                }
+
+                syncFilterUI();
+                renderRows();
             }
 
             // MODAL DETAIL RIWAYAT
@@ -1676,6 +1879,60 @@
                 renderRows();
             });
 
+            // URUTKAN
+            $('customerSort').addEventListener('change', event => {
+                sortKey = event.target.value;
+                currentPage = 1;
+                renderRows();
+            });
+
+            // BUKA / TUTUP PANEL FILTER
+            $('customerFilterToggle').addEventListener('click', () => {
+                const panel = $('customerFilterPanel');
+                panel.hidden = !panel.hidden;
+
+                $('customerFilterToggle').setAttribute(
+                    'aria-expanded',
+                    String(!panel.hidden)
+                );
+            });
+
+            // FILTER HURUF AWAL (klik lagi untuk melepas)
+            $('customerLetters').addEventListener('click', event => {
+                const button = event.target.closest('button[data-letter]');
+
+                if (!button || button.disabled) return;
+
+                letterFilter = letterFilter === button.dataset.letter
+                    ? ''
+                    : button.dataset.letter;
+
+                currentPage = 1;
+                syncFilterUI();
+                renderRows();
+            });
+
+            // FILTER STATUS
+            $('customerStatusChips').addEventListener('click', event => {
+                const button = event.target.closest('button[data-status]');
+
+                if (!button) return;
+
+                statusFilter = button.dataset.status;
+                currentPage = 1;
+                syncFilterUI();
+                renderRows();
+            });
+
+            // RESET FILTER (urutan dan kata pencarian tidak ikut berubah)
+            $('customerFilterReset').addEventListener('click', () => {
+                letterFilter = '';
+                statusFilter = 'all';
+                currentPage = 1;
+                syncFilterUI();
+                renderRows();
+            });
+
             // KEMBALI
             $('customerDetailBack').addEventListener('click', () => {
                 detailRequestId++;
@@ -1819,6 +2076,7 @@
 
             // INISIALISASI
             await loadCustomers();
+            await loadSalesStatus();
         }
     };
 

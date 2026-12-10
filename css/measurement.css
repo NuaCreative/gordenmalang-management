@@ -1,8 +1,6 @@
 /* =========================================================
-   GORDEN MALANG - PENGUKURAN (DESAIN BARU)
-   File: css/measurement.css -> TAMBAHKAN / GANTI CSS PENGUKURAN
-   Memakai class baru berawalan "msr-" dengan selector yang
-   diperkuat agar tidak tertimpa gaya lain.
+   GORDEN MALANG - PENGUKURAN (DESAIN BARU + MINIMALIS)
+   File: css/measurement.css
 ========================================================= */
 
 :is(#mainContent, #gmDashboardContainer, body) .msr {
@@ -17,7 +15,7 @@
     --m-soft: #f4f5f8;
     display: flex !important;
     flex-direction: column !important;
-    gap: 20px !important;
+    gap: 18px !important;
     width: 100% !important;
     max-width: 100% !important;
     padding-bottom: 32px !important;
@@ -50,7 +48,7 @@
     align-items: center !important;
     justify-content: center !important;
     gap: 8px !important;
-    min-height: 46px !important;
+    min-height: 44px !important;
     padding: 0 16px !important;
     border: 1px solid var(--m-line) !important;
     border-radius: 12px !important;
@@ -69,15 +67,15 @@
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-btn.sm {
-    min-height: 44px !important;
+    min-height: 42px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-btn.primary {
     border-color: var(--m-navy) !important;
     background: var(--m-navy) !important;
     color: #fff !important;
-    min-height: 48px !important;
-    padding: 0 20px !important;
+    min-height: 44px !important;
+    padding: 0 18px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-btn.primary:hover {
@@ -106,6 +104,13 @@
     gap: 12px !important;
 }
 
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-head-actions {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+}
+
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-head p {
     color: var(--m-muted) !important;
     font-size: 14px !important;
@@ -115,16 +120,16 @@
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-stats {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 16px !important;
+    gap: 14px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-stat {
     display: flex !important;
     align-items: center !important;
     gap: 14px !important;
-    padding: 18px 20px !important;
+    padding: 16px 18px !important;
     border: 1px solid var(--m-line) !important;
-    border-radius: 20px !important;
+    border-radius: 18px !important;
     background: #fff !important;
 }
 
@@ -133,8 +138,8 @@
     flex: none !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 44px !important;
-    height: 44px !important;
+    width: 42px !important;
+    height: 42px !important;
     border-radius: 12px !important;
     background: #e8eefb !important;
     color: #1f3f8f !important;
@@ -152,7 +157,7 @@
     display: block !important;
     margin-top: 2px !important;
     color: var(--m-ink) !important;
-    font-size: 26px !important;
+    font-size: 24px !important;
     font-weight: 800 !important;
     letter-spacing: -.5px !important;
 }
@@ -179,18 +184,22 @@
     display: flex !important;
     align-items: center !important;
     gap: 12px !important;
-    padding: 14px 20px !important;
+    padding: 12px 16px !important;
     border: 1px solid var(--m-line) !important;
-    border-radius: 20px !important;
-    background: #fff !important;
+    border-radius: 14px !important;
+    background: #f8f9fc !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-steps-inline {
+    margin-bottom: 18px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-step {
     display: flex !important;
     align-items: center !important;
-    gap: 12px !important;
+    gap: 10px !important;
     min-width: 0 !important;
-    opacity: .7 !important;
+    opacity: .75 !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-step.is-on {
@@ -202,12 +211,12 @@
     flex: none !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 32px !important;
-    height: 32px !important;
+    width: 28px !important;
+    height: 28px !important;
     border-radius: 50% !important;
     background: #eef0f6 !important;
     color: #4a5578 !important;
-    font-size: 13px !important;
+    font-size: 12px !important;
     font-weight: 800 !important;
 }
 
@@ -219,13 +228,13 @@
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-step b {
     display: block !important;
     color: var(--m-ink) !important;
-    font-size: 14px !important;
+    font-size: 13px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-step small {
     display: block !important;
     color: var(--m-muted) !important;
-    font-size: 12px !important;
+    font-size: 11.5px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-line {
@@ -262,11 +271,103 @@
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-card {
     min-width: 0 !important;
-    padding: 22px 24px !important;
+    padding: 20px 22px !important;
     border: 1px solid var(--m-line) !important;
-    border-radius: 20px !important;
+    border-radius: 18px !important;
     background: #fff !important;
     box-shadow: none !important;
+}
+
+/* =========================================================
+   DRAWER COLLAPSIBLE UNTUK DATA PENGUKURAN & RUANGAN
+========================================================= */
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-form-drawer {
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-summary {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+    padding: 16px 22px !important;
+    list-style: none !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    transition: background .15s ease !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-summary::-webkit-details-marker {
+    display: none !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-summary:hover {
+    background: #f8f9fc !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-form-drawer[open] > .msr-drawer-summary {
+    border-bottom: 1px solid var(--m-line) !important;
+    background: #f8f9fc !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-title {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-badge {
+    display: inline-flex !important;
+    flex: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 11px !important;
+    background: #e8eefb !important;
+    color: var(--m-navy) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-title h2 {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-title p {
+    margin-top: 2px !important;
+    color: var(--m-muted) !important;
+    font-size: 12.5px !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-height: 38px !important;
+    padding: 0 14px !important;
+    border: 1px solid var(--m-line) !important;
+    border-radius: 999px !important;
+    background: #fff !important;
+    color: var(--m-navy) !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-form-drawer[open] .msr-drawer-pill {
+    border-color: var(--m-navy) !important;
+    background: var(--m-navy) !important;
+    color: #fff !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-form-drawer[open] .msr-drawer-pill svg {
+    transform: rotate(180deg) !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-body {
+    padding: 20px 22px 22px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-card-head {
@@ -325,7 +426,7 @@
     display: inline-flex !important;
     align-items: center !important;
     gap: 6px !important;
-    min-height: 44px !important;
+    min-height: 40px !important;
     padding: 0 4px !important;
     border: 0 !important;
     background: transparent !important;
@@ -374,7 +475,7 @@
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-f select,
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-f textarea {
     width: 100% !important;
-    min-height: 46px !important;
+    min-height: 44px !important;
     padding: 0 12px !important;
     border: 1px solid var(--m-line) !important;
     border-radius: 12px !important;
@@ -407,7 +508,7 @@
     display: flex !important;
     align-items: center !important;
     gap: 8px !important;
-    min-height: 46px !important;
+    min-height: 44px !important;
     padding: 0 12px !important;
     border: 1px solid var(--m-line) !important;
     border-radius: 12px !important;
@@ -421,7 +522,7 @@
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-f .msr-input-icon input {
-    min-height: 42px !important;
+    min-height: 40px !important;
     padding: 0 !important;
     border: 0 !important;
     outline: 0 !important;
@@ -496,21 +597,21 @@
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-divider {
     height: 1px !important;
-    margin: 24px 0 20px !important;
+    margin: 22px 0 18px !important;
     background: #eef0f5 !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-rooms {
     display: flex !important;
     flex-direction: column !important;
-    gap: 16px !important;
+    gap: 14px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-room {
     display: flex !important;
     flex-direction: column !important;
-    gap: 14px !important;
-    padding: 18px !important;
+    gap: 12px !important;
+    padding: 16px !important;
     border: 1px solid var(--m-line) !important;
     border-radius: 16px !important;
     background: #f7f8fb !important;
@@ -533,7 +634,7 @@
     display: inline-flex !important;
     align-items: center !important;
     gap: 6px !important;
-    min-height: 44px !important;
+    min-height: 36px !important;
     padding: 0 10px !important;
     border: 0 !important;
     border-radius: 10px !important;
@@ -577,8 +678,8 @@
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-opening {
     display: flex !important;
     flex-direction: column !important;
-    gap: 14px !important;
-    padding: 16px !important;
+    gap: 12px !important;
+    padding: 14px !important;
     border: 1px solid var(--m-line) !important;
     border-radius: 14px !important;
     background: #fff !important;
@@ -594,7 +695,7 @@
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    min-height: 46px !important;
+    min-height: 42px !important;
     padding: 0 14px !important;
     color: var(--m-text) !important;
     font-size: 13px !important;
@@ -618,30 +719,13 @@
     padding: 4px 14px 16px !important;
 }
 
-:is(#mainContent, #gmDashboardContainer, body) .msr .msr-check {
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-    color: var(--m-text) !important;
-    font-size: 13px !important;
-    cursor: pointer !important;
-}
-
-:is(#mainContent, #gmDashboardContainer, body) .msr .msr-check input {
-    flex: none !important;
-    width: 18px !important;
-    height: 18px !important;
-    margin: 0 !important;
-    accent-color: var(--m-navy) !important;
-}
-
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-actions {
     display: flex !important;
     justify-content: flex-end !important;
     flex-wrap: wrap !important;
     gap: 10px !important;
-    margin-top: 20px !important;
-    padding-top: 18px !important;
+    margin-top: 18px !important;
+    padding-top: 16px !important;
     border-top: 1px solid #eef0f5 !important;
 }
 
@@ -658,8 +742,8 @@
     flex: 1 1 260px !important;
     align-items: center !important;
     gap: 8px !important;
-    max-width: 420px !important;
-    min-height: 44px !important;
+    max-width: 440px !important;
+    min-height: 42px !important;
     padding: 0 12px !important;
     border: 1px solid var(--m-line) !important;
     border-radius: 12px !important;
@@ -675,7 +759,7 @@
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-search input {
     flex: 1 !important;
     min-width: 0 !important;
-    min-height: 40px !important;
+    min-height: 38px !important;
     padding: 0 !important;
     border: 0 !important;
     outline: 0 !important;
@@ -689,7 +773,7 @@
     display: inline-flex !important;
     align-items: center !important;
     gap: 8px !important;
-    min-height: 44px !important;
+    min-height: 42px !important;
     padding: 0 14px !important;
     border: 1px solid var(--m-line) !important;
     border-radius: 12px !important;
@@ -737,13 +821,17 @@
     background: #f7f8fb !important;
 }
 
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-filter-panel input[type="date"],
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-filter-panel input[type="month"],
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-filter-panel select {
-    min-width: 170px !important;
+    min-height: 40px !important;
+    min-width: 155px !important;
     background: #fff !important;
+    font-size: 13px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-reset {
-    min-height: 44px !important;
+    min-height: 40px !important;
     padding: 0 12px !important;
     border: 0 !important;
     border-radius: 12px !important;
@@ -761,25 +849,32 @@
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-table-wrap {
     width: 100% !important;
+    max-height: 360px !important;
     overflow-x: auto !important;
+    overflow-y: auto !important;
+    border: 1px solid var(--m-line) !important;
+    border-radius: 14px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-table {
     width: 100% !important;
-    min-width: 860px !important;
+    min-width: 820px !important;
     border-collapse: collapse !important;
     background: #fff !important;
-    font-size: 13.5px !important;
+    font-size: 13px !important;
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-table thead th {
-    padding: 10px 12px !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1 !important;
+    padding: 8px 12px !important;
     border-bottom: 1px solid var(--m-line) !important;
-    background: transparent !important;
+    background: #f8f9fc !important;
     color: var(--m-muted) !important;
-    font-size: 11px !important;
+    font-size: 10.5px !important;
     font-weight: 700 !important;
-    letter-spacing: 1.1px !important;
+    letter-spacing: 1px !important;
     text-align: left !important;
     text-transform: uppercase !important;
     white-space: nowrap !important;
@@ -790,9 +885,10 @@
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-table tbody td {
-    padding: 14px 12px !important;
+    padding: 9px 12px !important;
     border-bottom: 1px solid #eef0f5 !important;
     color: var(--m-text) !important;
+    font-size: 13px !important;
     vertical-align: middle !important;
 }
 
@@ -831,10 +927,10 @@
     flex: none !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 36px !important;
-    height: 36px !important;
+    width: 30px !important;
+    height: 30px !important;
     border-radius: 50% !important;
-    font-size: 12px !important;
+    font-size: 11px !important;
     font-weight: 800 !important;
 }
 
@@ -860,11 +956,11 @@
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-status {
     display: inline-block !important;
-    padding: 5px 10px !important;
+    padding: 4px 10px !important;
     border-radius: 999px !important;
     background: #eef0f6 !important;
     color: #4a5578 !important;
-    font-size: 12px !important;
+    font-size: 11.5px !important;
     font-weight: 700 !important;
     white-space: nowrap !important;
 }
@@ -892,14 +988,14 @@
 }
 
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-act {
-    min-height: 44px !important;
-    padding: 0 12px !important;
+    min-height: 34px !important;
+    padding: 0 10px !important;
     border: 1px solid var(--m-line) !important;
-    border-radius: 12px !important;
+    border-radius: 9px !important;
     background: #fff !important;
     color: var(--m-text) !important;
     font-family: inherit !important;
-    font-size: 12px !important;
+    font-size: 11.5px !important;
     font-weight: 700 !important;
     white-space: nowrap !important;
     cursor: pointer !important;
@@ -963,6 +1059,15 @@
     border-radius: 16px !important;
 }
 
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-form-drawer {
+    padding: 0 !important;
+}
+
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-summary,
+:is(#mainContent, #gmDashboardContainer, body) .msr .msr-drawer-body {
+    padding: 14px !important;
+}
+
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-section-head {
     flex-wrap: wrap !important;
 }
@@ -976,10 +1081,9 @@
 :is(#mainContent, #gmDashboardContainer, body) .msr [hidden][hidden] {
     display: none !important;
 }
+
 /* =========================================================
    FIX ICON PENCARIAN RIWAYAT PENGUKURAN
-   Pastikan SVG tetap berada di sisi kiri input dan sejajar
-   secara vertikal, meskipun ada aturan SVG global dari app.
 ========================================================= */
 :is(#mainContent, #gmDashboardContainer, body) .msr .msr-toolbar .msr-search {
     position: relative !important;

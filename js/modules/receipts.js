@@ -448,8 +448,11 @@
                 });
             }
 
-            function resetReceipt(force = false) {
+            function resetReceipt(force = false, preservePaymentMethod = false) {
                 if (!force && !confirm('Mulai struk baru? Data formulir saat ini akan dikosongkan.')) return;
+                // Setelah transaksi berhasil disimpan, pertahankan metode terakhir
+                // agar form yang di-reset tidak tampak berubah kembali ke Transfer.
+                const previousPaymentMethod = $('gmReceiptMethod').value;
                 editingSaleId = null;
                 editingOriginalPaid = 0;
                 customerInput.value = '';
@@ -457,7 +460,10 @@
                 $('gmReceiptAddress').value = '';
                 $('gmReceiptDiscount').value = '0';
                 $('gmReceiptPaid').value = '0';
-                $('gmReceiptMethod').value = 'bank_transfer';
+                $('gmReceiptMethod').value = preservePaymentMethod &&
+                    ['cash', 'bank_transfer'].includes(previousPaymentMethod)
+                    ? previousPaymentMethod
+                    : 'bank_transfer';
                 $('gmReceiptNotes').value = DEFAULT_NOTES;
                 $('gmReceiptSaveOnline').textContent = 'Simpan Transaksi Online';
                 $('gmReceiptCancelEdit').hidden = true;
@@ -521,11 +527,16 @@
                             .select('id').eq('sale_number', d.number).maybeSingle();
                         if (checkError) throw checkError;
                         if (existing) throw new Error('Nomor struk sudah tersimpan. Buat nomor baru.');
+                        const paymentMethodToSave = normalizePaymentMethod(d.method);
+                        console.info('[Gorden Malang] Metode pembayaran dikirim ke Supabase:', {
+                            saleNumber: d.number,
+                            method: paymentMethodToSave
+                        });
                         const { data: result, error } = await client.rpc('save_gm_receipt', {
                             p_sale_number: d.number, p_sale_date: d.date, p_customer_id: d.customerId,
                             p_subtotal: d.subtotal, p_discount: d.discount, p_notes: d.notes || null,
                             p_items: d.lines.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
-                            p_paid: d.paid, p_payment_method: normalizePaymentMethod(d.method)
+                            p_paid: d.paid, p_payment_method: paymentMethodToSave
                         });
                         if (error) {
                             if (error.code === 'PGRST202' || error.code === '42883' || /could not find the function|function .*save_gm_receipt.*does not exist/i.test(error.message || '')) {
@@ -536,7 +547,7 @@
                         if (!result) throw new Error('Supabase tidak mengembalikan ID transaksi. Periksa fungsi save_gm_receipt.');
                     }
                     alert(`${isEditing ? 'Perubahan transaksi berhasil disimpan.' : 'Transaksi berhasil disimpan.'}\nNomor: ${d.number}`);
-                    resetReceipt(true);
+                    resetReceipt(true, !isEditing);
                     await loadHistory();
                 } catch (error) {
                     console.error('Gagal menyimpan transaksi:', error);

@@ -1,0 +1,46 @@
+/* =========================================================
+   Pelanggan — Urutkan & Filter
+   Tempel di AKHIR customers.css (atau muat sesudahnya).
+   ========================================================= */
+.gm-cust-controls{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-left:auto;flex-wrap:wrap}
+.gm-cust-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.gm-cust-sort select{height:42px;min-width:168px;padding:0 12px;border:1px solid #e3e5ea;border-radius:10px;background:#fff;color:#1f2937;font:500 13px inherit;font-family:inherit;cursor:pointer}
+.gm-cust-sort select:focus-visible,
+.gm-cust-filter-btn:focus-visible,
+.gm-cust-letter:focus-visible,
+.gm-cust-chip:focus-visible,
+.gm-cust-reset:focus-visible{outline:2px solid #14243a;outline-offset:2px}
+
+.gm-cust-filter-btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border:1px solid #e3e5ea;border-radius:10px;background:#fff;color:#1f2937;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.gm-cust-filter-btn:hover{border-color:#14243a}
+.gm-cust-filter-btn[aria-expanded="true"],
+.gm-cust-filter-btn.is-active{border-color:#14243a}
+.gm-cust-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#14243a;color:#fff;font-size:11px;font-weight:700}
+.gm-cust-badge[hidden]{display:none}
+
+.gm-cust-filter-panel{display:flex;flex-direction:column;gap:16px;margin:0 0 16px;padding:16px 18px;border:1px solid #ececea;border-radius:12px;background:#fafaf9}
+.gm-cust-filter-panel[hidden],
+.gm-cust-filter-group[hidden]{display:none}
+.gm-cust-filter-group{display:flex;flex-direction:column;gap:8px}
+.gm-cust-filter-label{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#6b7280}
+
+.gm-cust-letters{display:flex;flex-wrap:wrap;gap:6px}
+.gm-cust-letter{min-width:34px;height:34px;padding:0 6px;border:1px solid #e3e5ea;border-radius:8px;background:#fff;color:#1f2937;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.gm-cust-letter:hover:not(:disabled){border-color:#14243a}
+.gm-cust-letter:disabled{color:#c2c6cf;background:transparent;border-color:#f0f0ee;cursor:not-allowed}
+.gm-cust-letter.is-active{background:#14243a;border-color:#14243a;color:#fff}
+
+.gm-cust-chips{display:flex;flex-wrap:wrap;gap:6px}
+.gm-cust-chip{padding:8px 14px;min-height:36px;border:1px solid #e3e5ea;border-radius:999px;background:#fff;color:#374151;font:500 13px inherit;font-family:inherit;cursor:pointer}
+.gm-cust-chip:hover{border-color:#14243a}
+.gm-cust-chip.is-active{background:#14243a;border-color:#14243a;color:#fff}
+
+.gm-cust-filter-foot{display:flex;justify-content:flex-end}
+.gm-cust-reset{border:0;background:none;padding:6px 2px;color:#14243a;font:600 12px inherit;font-family:inherit;text-decoration:underline;cursor:pointer}
+
+@media (max-width:720px){
+  .gm-cust-controls{width:100%;margin-left:0;justify-content:stretch}
+  .gm-cust-sort{flex:1;min-width:0}
+  .gm-cust-sort select{width:100%;min-width:0}
+}
