@@ -1857,11 +1857,16 @@
                     return {
                         date: payment.payment_date,
                         reference: sale?.sale_number || '—',
-                        kind: refund
-                            ? 'Pengembalian dana'
-                            : window.GMFinance.paymentTypeLabel(
-                                payment.payment_type
-                            ),
+                        kind: (() => {
+                            if (refund) return 'Pengembalian dana';
+                            const customerName = String(sale?.customers?.full_name || '')
+                                .trim().replace(/\s+/g, ' ');
+                            const paymentType = String(payment.payment_type || '').trim().toLowerCase();
+                            const label = paymentType === 'dp'
+                                ? 'DP'
+                                : window.GMFinance.paymentTypeLabel(payment.payment_type);
+                            return customerName ? `${label} ${customerName}` : label;
+                        })(),
                         method: window.GMFinance.methodLabel(
                             payment.payment_method
                         ),
@@ -1871,7 +1876,9 @@
                             ) || 'Belum dialokasikan',
                         category: refund
                             ? 'Pengembalian dana'
-                            : 'Pembayaran pelanggan',
+                            : (String(payment.payment_type || '').trim().toLowerCase() === 'dp'
+                                ? 'DP'
+                                : 'Pembayaran pelanggan'),
                         amount: Math.abs(Number(payment.amount) || 0),
                         negative: refund
                     };

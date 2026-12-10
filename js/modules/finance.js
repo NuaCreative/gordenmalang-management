@@ -5,6 +5,11 @@
     const BOOKKEEPING_START_DATE = '2026-12-01';
     const PAID_STATUSES = ['paid', 'lunas', 'dibayar', 'sudah dibayar'];
     const REFUND_TYPES = ['refund', 'refund_payment', 'pengembalian_dana'];
+    // Harus sama dengan pemetaan pada trigger public.set_payment_financial_account().
+    const PAYMENT_ACCOUNT_BY_METHOD = {
+        cash: 'a3af72b5-1487-49bd-b47a-4db7eb3c759e',
+        bank_transfer: '8cf7782b-8103-4b7d-b97e-aad6f852b67f'
+    };
 
     const money = value => new Intl.NumberFormat('id-ID', {
         style: 'currency',
@@ -496,7 +501,7 @@
                                 <label>Tanggal *<input type="date" name="date" max="${today}" required></label>
                                 <label>Nominal (Rp) *<input type="number" name="amount" min="1" step="1" required></label>
                                 <label>Akun *<select name="account_id" id="financeEditAccount" required></select></label>
-                                <label id="financeEditMethodField" hidden>Metode pembayaran *<select name="payment_method"><option value="cash">Tunai</option><option value="bank_transfer">Transfer bank</option><option value="qris">QRIS</option><option value="other">Lainnya</option></select></label>
+                                <label id="financeEditMethodField" hidden>Metode pembayaran *<select name="payment_method" required><option value="cash">Tunai</option><option value="bank_transfer">Transfer bank</option></select></label>
                                 <label id="financeEditStatusField">Status pembayaran *<select name="payment_status"><option value="paid">Sudah dibayar</option><option value="unpaid">Belum dibayar</option></select></label>
                                 <div class="fin-field finance-form-wide">
                                     <div class="fin-field-head"><label for="financeEditCategory">Kategori</label></div>
@@ -991,6 +996,13 @@
                 if (event.target.id === 'financeHistorySearch') { this.historyPage = 1; this.renderHistory(); }
             });
             root.addEventListener('change', event => {
+                if (event.target.name === 'payment_method' && event.target.closest('#financeEditForm')) {
+                    const method = String(event.target.value || '').trim().toLowerCase();
+                    const mappedAccount = PAYMENT_ACCOUNT_BY_METHOD[method] || '';
+                    const accountSelect = root.querySelector('#financeEditAccount');
+                    if (accountSelect) accountSelect.value = mappedAccount;
+                    return;
+                }
                 if (['financeTypeFilter', 'financeAccountFilter', 'financeCategoryFilter'].includes(event.target.id)) {
                     this.historyPage = 1;
                     this.renderHistory();
@@ -1872,6 +1884,16 @@ categoryName(id) {
                 if (message) message.textContent = 'Nominal harus lebih besar dari nol.';
                 return;
             }
+            if (kind === 'payment') {
+                const paymentMethod = String(form.elements.payment_method?.value || '').trim().toLowerCase();
+                accountId = PAYMENT_ACCOUNT_BY_METHOD[paymentMethod] || '';
+                if (!accountId) {
+                    if (message) message.textContent = 'Metode pembayaran harus Tunai atau Transfer bank sesuai trigger database.';
+                    return;
+                }
+                const accountSelect = document.getElementById('financeEditAccount');
+                if (accountSelect) accountSelect.value = accountId;
+            }
             if (!this.accounts.some(account => String(account.id) === accountId)) {
                 if (message) message.textContent = 'Pilih akun keuangan yang aktif.';
                 return;
@@ -2416,7 +2438,7 @@ categoryName(id) {
                             </button>
                             <div class="fin-menu" role="menu" hidden>
                                 <button type="button" role="menuitem" data-finance-edit="${row.source}:${escapeHTML(row.id)}">Edit</button>
-                                <button type="button" role="menuitem" class="is-danger" data-finance-delete="${row.source}:${escapeHTML(row.id)}">Hapus</button>
+                                ${row.source === 'payment' ? '' : `<button type="button" role="menuitem" class="is-danger" data-finance-delete="${row.source}:${escapeHTML(row.id)}">Hapus</button>`}
                             </div>
                         </div>`
                     : '';
@@ -2584,10 +2606,16 @@ categoryName(id) {
             const accountSelect = document.getElementById('financeEditAccount');
             if (accountSelect) {
                 const current = String(isPayment ? record.financial_account_id || '' : record.account_id || '');
+                const paymentMethod = String(record.payment_method || 'cash').trim().toLowerCase();
+                const triggerAccountId = PAYMENT_ACCOUNT_BY_METHOD[paymentMethod] || current;
                 accountSelect.innerHTML = '<option value="">Pilih akun</option>' + this.accounts.map(account =>
                     `<option value="${escapeHTML(account.id)}">${escapeHTML(account.account_name)}</option>`
                 ).join('');
-                accountSelect.value = this.accounts.some(account => String(account.id) === current) ? current : '';
+                accountSelect.value = this.accounts.some(account => String(account.id) === triggerAccountId)
+                    ? triggerAccountId
+                    : (this.accounts.some(account => String(account.id) === current) ? current : '');
+                // Trigger database menentukan akun dari metode; jangan izinkan pilihan yang bertentangan.
+                accountSelect.disabled = isPayment;
             }
 
             const list = document.getElementById('financeEditCategoryList');
@@ -2599,16 +2627,35 @@ categoryName(id) {
             form.elements.date.value = dateKey(isPayment ? record.payment_date : (kind === 'income' ? record.income_date : record.expense_date));
             form.elements.amount.value = Math.abs(Number(record.amount) || 0);
             form.elements.description.value = isPayment
-                ? (record.notes || '')
+                ? ''
                 : (record.description || '');
-            form.elements.category.value = isPayment ? '' : this.categoryName(record.category_id);
-            form.elements.category.disabled = isPayment || !this.categoriesReady;
+            const descriptionField = form.elements.description.closest('label');
+            if (descriptionField) descriptionField.hidden = isPayment;
+            // Field yang disembunyikan tidak boleh tetap menjadi syarat validasi form.
+            form.elements.description.required = !isPayment;
+            form.elements.description.disabled = isPayment;
             const statusField = document.getElementById('financeEditStatusField');
             if (statusField) statusField.hidden = kind !== 'expense';
+            form.elements.payment_status.required = kind === 'expense';
+            form.elements.payment_status.disabled = kind !== 'expense';
+            form.elements.category.value = isPayment
+                ? (String(record.payment_type || '').toLowerCase() === 'dp'
+                    ? 'DP'
+                    : (['settlement', 'pelunasan', 'lunas'].includes(String(record.payment_type || '').toLowerCase())
+                        ? 'Pelunasan'
+                        : (record.payment_type || '')))
+                : this.categoryName(record.category_id);
+            // Untuk pembayaran Struk, kategori mengikuti payment_type. Input tetap aktif.
+            form.elements.category.disabled = !isPayment && !this.categoriesReady;
             const methodField = document.getElementById('financeEditMethodField');
             if (methodField) methodField.hidden = !isPayment;
             if (isPayment && form.elements.payment_method) {
-                form.elements.payment_method.value = record.payment_method || 'cash';
+                const currentMethod = String(record.payment_method || 'cash').trim().toLowerCase();
+                form.elements.payment_method.value = currentMethod;
+                const mappedAccount = PAYMENT_ACCOUNT_BY_METHOD[currentMethod];
+                if (accountSelect && mappedAccount && this.accounts.some(account => String(account.id) === mappedAccount)) {
+                    accountSelect.value = mappedAccount;
+                }
             }
             if (kind === 'expense') {
                 form.elements.payment_status.value = isPaid(record.payment_status) ? 'paid' : 'unpaid';
@@ -2616,7 +2663,7 @@ categoryName(id) {
             this.setText('financeEditMessage', '');
 
             dialog.showModal();
-            form.elements.description.focus();
+            (isPayment ? form.elements.category : form.elements.description).focus();
         },
 
         async saveEdit(form) {
@@ -2624,14 +2671,18 @@ categoryName(id) {
             const message = document.getElementById('financeEditMessage');
             const submitButton = form.querySelector('button[type="submit"]');
             const editing = this.editing;
-            if (!client || !editing) return;
-            if (!form.reportValidity()) return;
+            if (!client || !editing) {
+                if (message) message.textContent = 'Form edit belum siap. Tutup lalu buka kembali edit transaksi.';
+                return;
+            }
 
             const { kind, id } = editing;
+            if (!form.reportValidity()) return;
             const amount = Number(form.elements.amount.value);
             const date = String(form.elements.date.value || '');
-            const accountId = String(form.elements.account_id.value || '');
+            let accountId = String(form.elements.account_id.value || '');
             const description = String(form.elements.description.value || '').trim();
+            const paymentCategory = normalizeName(form.elements.category.value);
 
             if (!Number.isFinite(amount) || amount <= 0) {
                 if (message) message.textContent = 'Nominal harus lebih besar dari nol.';
@@ -2656,13 +2707,19 @@ categoryName(id) {
                 let table;
                 let patch;
                 if (kind === 'payment') {
-                    // Pembayaran Struk tetap terhubung ke sale_id; hanya kolom pembayaran yang diedit.
+                    // Pembayaran Struk tetap terhubung ke sale_id. Kategori pembayaran
+                    // disimpan pada payment_type (mis. DP / Pelunasan), tanpa mengubah notes.
+                    const normalizedCategory = nameKey(paymentCategory);
+                    let paymentType = paymentCategory || 'payment';
+                    if (normalizedCategory === 'dp' || normalizedCategory === 'uang muka') paymentType = 'dp';
+                    else if (normalizedCategory === 'pelunasan' || normalizedCategory === 'lunas') paymentType = 'settlement';
+                    else if (normalizedCategory === 'cicilan') paymentType = 'installment';
                     patch = {
                         payment_date: date,
                         amount,
                         financial_account_id: accountId,
                         payment_method: form.elements.payment_method.value,
-                        notes: description
+                        payment_type: paymentType
                     };
                     table = 'payments';
                 } else {
@@ -2682,16 +2739,49 @@ categoryName(id) {
                     table = kind === 'income' ? 'income_entries' : 'expenses';
                 }
 
-                const { data, error } = await client
+                // Jangan memakai .select() pada UPDATE: kebijakan SELECT/RLS dapat membuat
+                // Supabase mengembalikan data kosong walaupun UPDATE berhasil.
+                const { error } = await client
                     .from(table)
                     .update(patch)
-                    .eq('id', id)
-                    .select('id')
-                    .maybeSingle();
+                    .eq('id', id);
 
                 if (error) throw error;
-                if (!data) {
-                    throw new Error('Perubahan tidak tersimpan. Pastikan akun Anda memiliki izin untuk mengubah catatan.');
+
+                if (kind === 'payment') {
+                    // Verifikasi langsung ke baris pembayaran yang sama. Jangan memakai
+                    // cache hasil refreshAll karena dapat tertinggal / terfilter.
+                    const { data: verifiedPayment, error: verifyError } = await client
+                        .from('payments')
+                        .select('id, payment_date, amount, financial_account_id, payment_method, payment_type')
+                        .eq('id', id)
+                        .maybeSingle();
+
+                    if (verifyError) throw verifyError;
+                    if (!verifiedPayment) {
+                        throw new Error('Pembayaran tidak ditemukan setelah disimpan. Periksa izin SELECT dan UPDATE pada tabel payments (RLS).');
+                    }
+
+                    const matches =
+                        dateKey(verifiedPayment.payment_date) === date &&
+                        Math.abs(Number(verifiedPayment.amount) || 0) === amount &&
+                        String(verifiedPayment.financial_account_id || '') === accountId &&
+                        String(verifiedPayment.payment_method || '') === String(patch.payment_method || '') &&
+                        String(verifiedPayment.payment_type || '') === String(patch.payment_type || '');
+
+                    if (!matches) {
+                        throw new Error('Data pembayaran masih berbeda dari perubahan yang dimasukkan. Periksa policy UPDATE atau trigger pada tabel payments.');
+                    }
+                } else {
+                    await this.refreshAll();
+                    const updatedRecord = this.findRecord(kind, id);
+                    const saved = updatedRecord &&
+                        Math.abs(Number(updatedRecord.amount) || 0) === amount &&
+                        dateKey(kind === 'income' ? updatedRecord.income_date : updatedRecord.expense_date) === date &&
+                        String(updatedRecord.account_id || '') === accountId;
+                    if (!saved) {
+                        throw new Error('Data belum berubah. Periksa izin UPDATE pada tabel ' + table + ' (RLS Supabase) untuk akun yang sedang login.');
+                    }
                 }
 
                 document.getElementById('financeEditDialog')?.close();
