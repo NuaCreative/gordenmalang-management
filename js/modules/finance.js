@@ -1884,16 +1884,6 @@ categoryName(id) {
                 if (message) message.textContent = 'Nominal harus lebih besar dari nol.';
                 return;
             }
-            if (kind === 'payment') {
-                const paymentMethod = String(form.elements.payment_method?.value || '').trim().toLowerCase();
-                accountId = PAYMENT_ACCOUNT_BY_METHOD[paymentMethod] || '';
-                if (!accountId) {
-                    if (message) message.textContent = 'Metode pembayaran harus Tunai atau Transfer bank sesuai trigger database.';
-                    return;
-                }
-                const accountSelect = document.getElementById('financeEditAccount');
-                if (accountSelect) accountSelect.value = accountId;
-            }
             if (!this.accounts.some(account => String(account.id) === accountId)) {
                 if (message) message.textContent = 'Pilih akun keuangan yang aktif.';
                 return;
